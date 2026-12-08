@@ -1,18 +1,53 @@
 name: fuzz
 
 # The differential fuzzer (guide 6.4): 40 seeds on every push, and each
-# night 300 seeds no earlier night ran.
+# night 300 seeds no earlier night ran, in two halves run side by side.
 on:
   pull_request:
   push:
     branches: [master, dev]
   schedule:
-    - cron: "0 2 * * *"
+    # Off the hour, when fewer scheduled runs queue.
+    - cron: "17 2 * * *"
 
 jobs:
+  # The seeds to run. A night's seeds follow the last ones a night ran,
+  # which the cache keeps, so a night that starts late, or does not start,
+  # leaves no seeds out.
+  seeds:
+    runs-on: ubuntu-latest
+    outputs:
+      from: ${{ steps.pick.outputs.from }}
+      to: ${{ steps.pick.outputs.to }}
+    steps:
+      - if: github.event_name == 'schedule'
+        uses: actions/cache/restore@v4
+        with:
+          path: fuzz-next-seed
+          key: fuzz-next-seed-${{ github.run_id }}
+          restore-keys: fuzz-next-seed-
+      - id: pick
+        run: |
+          if [ "${{ github.event_name }}" = schedule ]; then
+            # Until the cache holds one, the seeds follow the day's
+            # number, as nights picked them before.
+            from=$(cat fuzz-next-seed 2>/dev/null || echo $(( 1000 + $(date -u +%s) / 86400 * 300 )))
+            to=$(( from + 299 ))
+          else
+            from=0
+            to=39
+          fi
+          echo "from=$from" >> "$GITHUB_OUTPUT"
+          echo "to=$to" >> "$GITHUB_OUTPUT"
+
   differential:
+    needs: seeds
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [0, 1]
     env:
       DQL_TEST_POSTGRES_URL: postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable
       DQL_TEST_MYSQL_URL: root:root@tcp(localhost:3306)/
@@ -29,15 +64,29 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.25"
-      - name: pick the seeds
+      - name: pick this half's seeds
         run: |
-          if [ "${{ github.event_name }}" = schedule ]; then
-            # Seeds from 1000 on, 300 a night, by the day's number.
-            from=$(( 1000 + $(date -u +%s) / 86400 * 300 ))
-            echo "DQL_FUZZ_SEEDS=$from-$(( from + 299 ))" >> "$GITHUB_ENV"
+          from=${{ needs.seeds.outputs.from }}
+          to=${{ needs.seeds.outputs.to }}
+          mid=$(( from + (to - from + 1) / 2 ))
+          if [ "${{ matrix.half }}" = 0 ]; then
+            echo "DQL_FUZZ_SEEDS=$from-$(( mid - 1 ))" >> "$GITHUB_ENV"
           else
-            echo "DQL_FUZZ_SEEDS=0-39" >> "$GITHUB_ENV"
+            echo "DQL_FUZZ_SEEDS=$mid-$to" >> "$GITHUB_ENV"
           fi
       - name: run the seeds on every dialect and compare them with Postgres
         working-directory: conformance
         run: go test -count=1 -v -timeout 40m -run '^TestDifferential$' ./fuzz/
+
+  # Records where the next night starts once a night's seeds ran, whether
+  # they passed or failed: a failing seed is replayed by hand.
+  record:
+    needs: [seeds, differential]
+    if: github.event_name == 'schedule' && !cancelled() && needs.seeds.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo $(( ${{ needs.seeds.outputs.to }} + 1 )) > fuzz-next-seed
+      - uses: actions/cache/save@v4
+        with:
+          path: fuzz-next-seed
+          key: fuzz-next-seed-${{ github.run_id }}
