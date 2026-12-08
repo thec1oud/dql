@@ -205,8 +205,8 @@ func TestFragments(t *testing.T) {
 }
 
 // MariaDB has no row alias, so an upsert reads the proposed row through
-// VALUES(), and it spells regular expressions and list membership its own
-// way.
+// VALUES(), and it spells regular expressions, list membership and between
+// its own way.
 func TestMariaDBFragments(t *testing.T) {
 	b := fixture()
 	b.Catalogs = []*irv1.Catalog{b.Catalogs[0]}
@@ -218,6 +218,7 @@ func TestMariaDBFragments(t *testing.T) {
 		"lock.share":          " LOCK IN SHARE MODE",
 		"op.regex_match":      "{0} REGEXP CONCAT('(?-i)', {1})",
 		"op.in":               "JSON_CONTAINS({1}, JSON_ARRAY({0}))",
+		"op.between":          "({0} >= {1} AND {0} <= {2})",
 		"op.eq":               "{0} = {1}",
 	} {
 		if got[id].GetTemplate() != want {

@@ -90,8 +90,13 @@ var operatorTemplates = map[string]string{
 // otherwise. MariaDB has no REGEXP_LIKE: its REGEXP is PCRE's, which
 // matches case sensitively under (?-i) whatever the collation. Nor has it
 // MEMBER OF: JSON_CONTAINS finds the value as an item of the list.
+// Between is written as its two comparisons: on an indexed column, MariaDB
+// reads BETWEEN whose bounds are equal under the connection's collation as
+// one equality, though the column's own collation tells them apart, and so
+// returns only the rows equal to the lower bound.
 var mariadbTemplates = map[string]string{
 	"any":         "JSON_CONTAINS({1}, JSON_ARRAY({0}))",
+	"between":     "({0} >= {1} AND {0} <= {2})",
 	"in":          "JSON_CONTAINS({1}, JSON_ARRAY({0}))",
 	"regex_match": "{0} REGEXP CONCAT('(?-i)', {1})",
 }

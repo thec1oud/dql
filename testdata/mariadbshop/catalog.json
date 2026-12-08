@@ -17260,7 +17260,7 @@
         },
         {
           "id": "op.between",
-          "template": "{0} BETWEEN {1} AND {2}",
+          "template": "({0} >= {1} AND {0} <= {2})",
           "fidelity": "FIDELITY_EXACT"
         },
         {

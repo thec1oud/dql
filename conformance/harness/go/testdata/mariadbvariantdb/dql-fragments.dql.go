@@ -185,7 +185,7 @@ var fragments = &dql.Fragments{
 		"op.any.users.tenant_id":              `{0} IN (SELECT dql_list.v FROM JSON_TABLE({1}, '$[*]' COLUMNS (v char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_uca1400_ai_ci PATH '$')) AS dql_list)`,
 		"op.any.users.updated_at":             `{0} IN (SELECT dql_list.v FROM JSON_TABLE({1}, '$[*]' COLUMNS (v timestamp(6) PATH '$')) AS dql_list)`,
 		"op.any.users.version":                `{0} IN (SELECT dql_list.v FROM JSON_TABLE({1}, '$[*]' COLUMNS (v int PATH '$')) AS dql_list)`,
-		"op.between":                          `{0} BETWEEN {1} AND {2}`,
+		"op.between":                          `({0} >= {1} AND {0} <= {2})`,
 		"op.contains":                         `LOCATE({1}, {0}) > 0`,
 		"op.div":                              `({0} / {1})`,
 		"op.eq":                               `{0} = {1}`,
