@@ -64,10 +64,14 @@ func TableID(cats []*irv1.Catalog, q *irv1.QualifiedName) string {
 // row by key instead (§20.1): an insert's by the primary key, an upsert's by
 // its conflict target and a patch's by the Key. A key column the call does
 // not give comes back as the last insert ID when it is an identity; a write
-// whose row has no such key has no query.
+// whose row has no such key has no query. On one that returns an insert's
+// rows only (returned_rows CLAUSE_ON_INSERT), inserts and upserts have the
+// returning clause and patches the read.
 func Plan(b *irv1.Bundle) []*irv1.Query {
+	rows := b.GetCapabilities().GetReturnedRows()
 	p := &planner{b: b, fragments: map[string]string{}, tables: map[string]*entity{},
-		readBack: b.GetCapabilities().GetReturnedRows() == irv1.ReturnedRows_RETURNED_ROWS_REREAD}
+		rereadInsert: rows == irv1.ReturnedRows_RETURNED_ROWS_REREAD,
+		rereadUpdate: rows == irv1.ReturnedRows_RETURNED_ROWS_REREAD || rows == irv1.ReturnedRows_RETURNED_ROWS_CLAUSE_ON_INSERT}
 	for _, f := range b.GetQueries().GetFragments().GetFragments() {
 		p.fragments[f.GetId()] = f.GetTemplate()
 	}
@@ -110,15 +114,17 @@ func Plan(b *irv1.Bundle) []*irv1.Query {
 }
 
 type planner struct {
-	b         *irv1.Bundle
+	b *irv1.Bundle
 	// fragments are the table's templates by id.
 	fragments map[string]string
-	// readBack: the dialect re-reads written rows rather than returning
-	// them from the write (§20.1).
-	readBack bool
-	tables   map[string]*entity
-	order    []*entity
-	out      []*irv1.Query
+	// rereadInsert and rereadUpdate: the dialect re-reads the rows an
+	// insert or an upsert, and an update, wrote rather than returning them
+	// from the write (§20.1).
+	rereadInsert bool
+	rereadUpdate bool
+	tables       map[string]*entity
+	order        []*entity
+	out          []*irv1.Query
 }
 
 // entity is a table or view with what its queries need.
@@ -314,7 +320,6 @@ func (p *planner) entity(e *entity) {
 	if e.t.GetKind() != irv1.TableKind_RELATION_KIND_TABLE {
 		return
 	}
-	returning := p.returning(e, full)
 	for _, s := range e.shapes {
 		if s.GetId().GetForRelation() != "" || len(s.GetLineage()) == 0 {
 			continue
@@ -331,12 +336,12 @@ func (p *planner) entity(e *entity) {
 			cols, row, params := e.values(s)
 			ok := true
 			var rr *irv1.Reread
-			if p.readBack {
+			if p.rereadInsert {
 				rr, ok = e.reread(full, e.keyColumns(), e.draftValues(s))
 			}
 			if ok {
 				p.withReread(p.add(e, e.spelling+".insert"+suffix, irv1.Cardinality_CARDINALITY_ONE, true, params, full,
-					use("insert."+e.id, p.withNews("insert."+e.id, cols, cols, row, returning)...)), rr)
+					use("insert."+e.id, p.withNews("insert."+e.id, cols, cols, row, p.returning(e, full, p.rereadInsert))...)), rr)
 			}
 			if custom != "" {
 				break
@@ -349,10 +354,10 @@ func (p *planner) entity(e *entity) {
 				}
 				cols, row, params := e.values(s)
 				p.withReread(p.add(e, e.spelling+".insert_or_ignore"+suffix+".by_"+keyName(u), irv1.Cardinality_CARDINALITY_OPTIONAL, true, params, full,
-					p.merged("ignore."+e.id+"."+u.GetName(), cols, row, returning)), rr)
+					p.merged("ignore."+e.id+"."+u.GetName(), cols, row, p.returning(e, full, p.rereadInsert))), rr)
 			}
 		case irv1.Preset_PRESET_PARTIAL:
-			p.patch(e, s, suffix, full, returning)
+			p.patch(e, s, suffix, full)
 		}
 	}
 	p.delete(e)
@@ -446,7 +451,7 @@ func (e *entity) bump() []*irv1.ListItem {
 
 // patch adds the update by Key of the Partial s; each field is optional,
 // so a call sets only the fields it holds (§20.1).
-func (p *planner) patch(e *entity, s *irv1.Shape, suffix string, full *irv1.Shape, returning *irv1.HoleFill) {
+func (p *planner) patch(e *entity, s *irv1.Shape, suffix string, full *irv1.Shape) {
 	// SET comes before WHERE, so its parameters come first.
 	var sets []*irv1.ListItem
 	var params []*irv1.Param
@@ -470,7 +475,7 @@ func (p *planner) patch(e *entity, s *irv1.Shape, suffix string, full *irv1.Shap
 		return
 	}
 	var rr *irv1.Reread
-	if p.readBack {
+	if p.rereadUpdate {
 		values := map[string]string{}
 		for _, c := range e.keyColumns() {
 			values[c] = "key." + c
@@ -478,7 +483,7 @@ func (p *planner) patch(e *entity, s *irv1.Shape, suffix string, full *irv1.Shap
 		rr, _ = e.reread(full, e.keyColumns(), values)
 	}
 	if q := p.withReread(p.add(e, e.spelling+".patch"+suffix, irv1.Cardinality_CARDINALITY_ONE, true, append(params, keyParams...), full,
-		use("update."+e.id, list("sets", sets), where(append(e.visible(), preds...)), returning)), rr); q != nil {
+		use("update."+e.id, list("sets", sets), where(append(e.visible(), preds...)), p.returning(e, full, p.rereadUpdate))), rr); q != nil {
 		q.AtMostOne = true
 	}
 }
@@ -549,7 +554,7 @@ func (p *planner) upsert(e *entity, u *irv1.Upsert) {
 	}
 	cols, row, params := e.values(s)
 	p.withReread(p.add(e, e.spelling+".upsert.by_"+keyName(e.t.GetUniqueness()[k]), irv1.Cardinality_CARDINALITY_ONE, true, params, full,
-		p.merged("upsert."+e.id+"."+u.GetConflictTarget(), cols, row, list("sets", sets), p.returning(e, full))), rr)
+		p.merged("upsert."+e.id+"."+u.GetConflictTarget(), cols, row, list("sets", sets), p.returning(e, full, p.rereadInsert))), rr)
 	p.upsertSet(e, u, k, s, full, rr)
 }
 
@@ -582,7 +587,7 @@ func (p *planner) upsertSet(e *entity, u *irv1.Upsert, k int, s, full *irv1.Shap
 	}
 	cols, row, params := e.values(s)
 	p.withReread(p.add(e, e.spelling+".upsert_set.by_"+keyName(e.t.GetUniqueness()[k]), irv1.Cardinality_CARDINALITY_ONE, true, append(params, setParams...), full,
-		p.merged("upsert."+e.id+"."+u.GetConflictTarget(), cols, row, list("sets", sets), p.returning(e, full))), rr)
+		p.merged("upsert."+e.id+"."+u.GetConflictTarget(), cols, row, list("sets", sets), p.returning(e, full, p.rereadInsert))), rr)
 }
 
 // merged is a use of an upsert or insert-or-ignore fragment, with its
@@ -611,9 +616,9 @@ func shapeEqual(a, b *irv1.ShapeId) bool {
 }
 
 // returning is the returning clause of a write that returns full, or nil
-// on a dialect that re-reads the row.
-func (p *planner) returning(e *entity, full *irv1.Shape) *irv1.HoleFill {
-	if p.readBack {
+// when the dialect re-reads its row (reread).
+func (p *planner) returning(e *entity, full *irv1.Shape, reread bool) *irv1.HoleFill {
+	if reread {
 		return nil
 	}
 	return fill("returning", use("returning."+e.shapeID(full)))
@@ -640,7 +645,7 @@ func (p *planner) withReread(q *irv1.Query, rr *irv1.Reread) *irv1.Query {
 // false when the row cannot be read back: a conflict target with
 // expressions has no columns to read it by.
 func (p *planner) upsertReread(e *entity, k int, s, full *irv1.Shape) (*irv1.Reread, bool) {
-	if !p.readBack {
+	if !p.rereadInsert {
 		return nil, true
 	}
 	u := e.t.GetUniqueness()[k]

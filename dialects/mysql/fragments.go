@@ -22,8 +22,10 @@ import (
 // columns through the table's name, as no alias can be given to an
 // INSERT's target. A table joined to itself is aliased name_r.
 //
-// No write has a returning clause: the runtime re-reads a written row by
-// its key (§20.1).
+// On MySQL no write has a returning clause: the runtime re-reads a
+// written row by its key (§20.1). On MariaDB an insert, an upsert and an
+// insert-or-ignore have one, RETURNING, and an update re-reads its row:
+// MariaDB before 13.0 has no UPDATE ... RETURNING.
 func Fragments(b *irv1.Bundle, p *irv1.CapabilityProfile, flavor Flavor) *irv1.FragmentTable {
 	f := &fragments{byName: map[string]*table{}, flavor: flavor}
 	f.static()
@@ -219,7 +221,7 @@ func (f *fragments) table(tb *table) {
 	if tb.t.GetKind() != irv1.TableKind_RELATION_KIND_TABLE {
 		return
 	}
-	f.add("insert."+tb.id, "INSERT INTO "+tb.quoted+" ({cols}) VALUES {rows}")
+	f.add("insert."+tb.id, "INSERT INTO "+tb.quoted+" ({cols}) VALUES {rows}"+f.returning())
 	f.add("update."+tb.id, "UPDATE "+tb.quoted+" SET {sets}{where}")
 	f.add("delete."+tb.id, "DELETE FROM "+tb.quoted+"{where}")
 	for _, c := range tb.t.GetColumns() {
@@ -314,8 +316,8 @@ func equal(a string, as []string, b string, bs []string) string {
 }
 
 // shape adds the select of a read shape: a Flat Full or a custom shape
-// derived from a Full (§14). The runtime re-reads a written row through
-// it.
+// derived from a Full (§14), through which the runtime re-reads a written
+// row, and on MariaDB its returning clause.
 func (f *fragments) shape(s *irv1.Shape) {
 	id := s.GetId()
 	if id.GetForRelation() != "" || len(s.GetLineage()) == 0 || s.GetLineage()[0].GetPreset() != irv1.Preset_PRESET_FULL {
@@ -334,7 +336,20 @@ func (f *fragments) shape(s *irv1.Shape) {
 	for i, fd := range s.GetFields() {
 		cols[i] = tb.quoted + "." + quote(fd.GetColumn())
 	}
-	f.add("select."+spelling, "SELECT "+strings.Join(cols, ", ")+" FROM "+tb.quoted)
+	list := strings.Join(cols, ", ")
+	f.add("select."+spelling, "SELECT "+list+" FROM "+tb.quoted)
+	if f.flavor == MariaDB {
+		f.add("returning."+spelling, " RETURNING "+list)
+	}
+}
+
+// returning is the returning hole of an insert's template: MariaDB's
+// inserts return their rows, and MySQL's have none.
+func (f *fragments) returning() string {
+	if f.flavor == MariaDB {
+		return "{returning}"
+	}
+	return ""
 }
 
 // upsert adds the upsert and the insert-or-ignore of one conflict target
@@ -345,7 +360,8 @@ func (f *fragments) shape(s *irv1.Shape) {
 // such as a missing value, into warnings, so it is approximate and needs
 // the opt-in (§20.1); unlike a no-op ON DUPLICATE KEY UPDATE, it reports no
 // affected row when it skips, under the found-rows counting the driver
-// adapter asks for.
+// adapter asks for. On MariaDB both return the row: the upsert's as its
+// update left it, and the insert-or-ignore's only when it inserted.
 func (f *fragments) upsert(u *irv1.Upsert) {
 	tb := f.byName[diagnostics.Name(u.GetEntity())]
 	fidelity := irv1.Fidelity_FIDELITY_EXACT
@@ -357,8 +373,8 @@ func (f *fragments) upsert(u *irv1.Upsert) {
 		insert += " AS `dql_new`"
 	}
 	suffix := tb.id + "." + u.GetConflictTarget()
-	f.add("upsert."+suffix, insert+" ON DUPLICATE KEY UPDATE {sets}").Fidelity = fidelity
-	f.add("ignore."+suffix, "INSERT IGNORE INTO "+tb.quoted+" ({cols}) VALUES {rows}").Fidelity = irv1.Fidelity_FIDELITY_APPROXIMATE
+	f.add("upsert."+suffix, insert+" ON DUPLICATE KEY UPDATE {sets}"+f.returning()).Fidelity = fidelity
+	f.add("ignore."+suffix, "INSERT IGNORE INTO "+tb.quoted+" ({cols}) VALUES {rows}"+f.returning()).Fidelity = irv1.Fidelity_FIDELITY_APPROXIMATE
 }
 
 // quote quotes an identifier.

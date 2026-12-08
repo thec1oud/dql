@@ -474,13 +474,8 @@ var (
 		Writes:  true,
 		Types:   map[string]string{"id": "bigint", "name": "varchar"},
 		Plan: []dql.Node{
-			dql.Use{Fragment: "insert.tags", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.tags.id"}, dql.Use{Fragment: "name.tags.name"}}, Separator: ", "}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("name")}, Separator: ", "}}}}},
+			dql.Use{Fragment: "insert.tags", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.tags.id"}, dql.Use{Fragment: "name.tags.name"}}, Separator: ", "}, "returning": dql.Use{Fragment: "returning.tag.full.flat"}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("name")}, Separator: ", "}}}}},
 		},
-		Reread: []dql.Node{
-			dql.Use{Fragment: "select.tag.full.flat"},
-			dql.Use{Fragment: "clause.where", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.tags.id"}, "1": dql.Param("id")}}}},
-		},
-		Generated: "id",
 	}
 	tagInsertOrIgnoreByName = &dql.Query{
 		Name:    "tag.insert_or_ignore.by_name",
@@ -489,13 +484,8 @@ var (
 		Writes:  true,
 		Types:   map[string]string{"id": "bigint", "name": "varchar"},
 		Plan: []dql.Node{
-			dql.Use{Fragment: "ignore.tags.tags_name_key", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.tags.id"}, dql.Use{Fragment: "name.tags.name"}}, Separator: ", "}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("name")}, Separator: ", "}}}}},
+			dql.Use{Fragment: "ignore.tags.tags_name_key", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.tags.id"}, dql.Use{Fragment: "name.tags.name"}}, Separator: ", "}, "returning": dql.Use{Fragment: "returning.tag.full.flat"}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("name")}, Separator: ", "}}}}},
 		},
-		Reread: []dql.Node{
-			dql.Use{Fragment: "select.tag.full.flat"},
-			dql.Use{Fragment: "clause.where", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.tags.id"}, "1": dql.Param("id")}}}},
-		},
-		Generated: "id",
 	}
 	tagInsertOrIgnoreByPrimary = &dql.Query{
 		Name:    "tag.insert_or_ignore.by_primary",
@@ -504,13 +494,8 @@ var (
 		Writes:  true,
 		Types:   map[string]string{"id": "bigint", "name": "varchar"},
 		Plan: []dql.Node{
-			dql.Use{Fragment: "ignore.tags.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.tags.id"}, dql.Use{Fragment: "name.tags.name"}}, Separator: ", "}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("name")}, Separator: ", "}}}}},
+			dql.Use{Fragment: "ignore.tags.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.tags.id"}, dql.Use{Fragment: "name.tags.name"}}, Separator: ", "}, "returning": dql.Use{Fragment: "returning.tag.full.flat"}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("name")}, Separator: ", "}}}}},
 		},
-		Reread: []dql.Node{
-			dql.Use{Fragment: "select.tag.full.flat"},
-			dql.Use{Fragment: "clause.where", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.tags.id"}, "1": dql.Param("id")}}}},
-		},
-		Generated: "id",
 	}
 	tagUpsertByName = &dql.Query{
 		Name:    "tag.upsert.by_name",
@@ -519,11 +504,7 @@ var (
 		Writes:  true,
 		Types:   map[string]string{"id": "bigint", "name": "varchar"},
 		Plan: []dql.Node{
-			dql.Use{Fragment: "upsert.tags.tags_name_key", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.tags.id"}, dql.Use{Fragment: "name.tags.name"}}, Separator: ", "}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("name")}, Separator: ", "}}}, "sets": dql.List{Items: []dql.Node{dql.Use{Fragment: "set.tags.name", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "excluded.tags.name"}}}}, Separator: ", "}}},
-		},
-		Reread: []dql.Node{
-			dql.Use{Fragment: "select.tag.full.flat"},
-			dql.Use{Fragment: "clause.where", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.tags.name"}, "1": dql.Param("name")}}}},
+			dql.Use{Fragment: "upsert.tags.tags_name_key", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.tags.id"}, dql.Use{Fragment: "name.tags.name"}}, Separator: ", "}, "returning": dql.Use{Fragment: "returning.tag.full.flat"}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("name")}, Separator: ", "}}}, "sets": dql.List{Items: []dql.Node{dql.Use{Fragment: "set.tags.name", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "excluded.tags.name"}}}}, Separator: ", "}}},
 		},
 	}
 	tagUpsertByPrimary = &dql.Query{
@@ -533,13 +514,8 @@ var (
 		Writes:  true,
 		Types:   map[string]string{"id": "bigint", "name": "varchar"},
 		Plan: []dql.Node{
-			dql.Use{Fragment: "upsert.tags.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.tags.id"}, dql.Use{Fragment: "name.tags.name"}}, Separator: ", "}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("name")}, Separator: ", "}}}, "sets": dql.List{Items: []dql.Node{dql.Use{Fragment: "set.tags.name", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "excluded.tags.name"}}}}, Separator: ", "}}},
+			dql.Use{Fragment: "upsert.tags.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.tags.id"}, dql.Use{Fragment: "name.tags.name"}}, Separator: ", "}, "returning": dql.Use{Fragment: "returning.tag.full.flat"}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("name")}, Separator: ", "}}}, "sets": dql.List{Items: []dql.Node{dql.Use{Fragment: "set.tags.name", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "excluded.tags.name"}}}}, Separator: ", "}}},
 		},
-		Reread: []dql.Node{
-			dql.Use{Fragment: "select.tag.full.flat"},
-			dql.Use{Fragment: "clause.where", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.tags.id"}, "1": dql.Param("id")}}}},
-		},
-		Generated: "id",
 	}
 	tagUpsertSetByName = &dql.Query{
 		Name:    "tag.upsert_set.by_name",
@@ -548,11 +524,7 @@ var (
 		Writes:  true,
 		Types:   map[string]string{"id": "bigint", "name": "varchar", "set.name": "varchar"},
 		Plan: []dql.Node{
-			dql.Use{Fragment: "upsert.tags.tags_name_key", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.tags.id"}, dql.Use{Fragment: "name.tags.name"}}, Separator: ", "}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("name")}, Separator: ", "}}}, "sets": dql.List{Items: []dql.Node{dql.Use{Fragment: "set.tags.name", Holes: map[string]dql.Node{"0": dql.Param("set.name")}}, dql.Use{Fragment: "set.tags.id", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.tags.id"}}}}, Separator: ", "}}},
-		},
-		Reread: []dql.Node{
-			dql.Use{Fragment: "select.tag.full.flat"},
-			dql.Use{Fragment: "clause.where", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.tags.name"}, "1": dql.Param("name")}}}},
+			dql.Use{Fragment: "upsert.tags.tags_name_key", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.tags.id"}, dql.Use{Fragment: "name.tags.name"}}, Separator: ", "}, "returning": dql.Use{Fragment: "returning.tag.full.flat"}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("name")}, Separator: ", "}}}, "sets": dql.List{Items: []dql.Node{dql.Use{Fragment: "set.tags.name", Holes: map[string]dql.Node{"0": dql.Param("set.name")}}, dql.Use{Fragment: "set.tags.id", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.tags.id"}}}}, Separator: ", "}}},
 		},
 	}
 	tagUpsertSetByPrimary = &dql.Query{
@@ -562,13 +534,8 @@ var (
 		Writes:  true,
 		Types:   map[string]string{"id": "bigint", "name": "varchar", "set.name": "varchar"},
 		Plan: []dql.Node{
-			dql.Use{Fragment: "upsert.tags.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.tags.id"}, dql.Use{Fragment: "name.tags.name"}}, Separator: ", "}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("name")}, Separator: ", "}}}, "sets": dql.List{Items: []dql.Node{dql.Use{Fragment: "set.tags.name", Holes: map[string]dql.Node{"0": dql.Param("set.name")}}, dql.Use{Fragment: "set.tags.id", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.tags.id"}}}}, Separator: ", "}}},
+			dql.Use{Fragment: "upsert.tags.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.tags.id"}, dql.Use{Fragment: "name.tags.name"}}, Separator: ", "}, "returning": dql.Use{Fragment: "returning.tag.full.flat"}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("name")}, Separator: ", "}}}, "sets": dql.List{Items: []dql.Node{dql.Use{Fragment: "set.tags.name", Holes: map[string]dql.Node{"0": dql.Param("set.name")}}, dql.Use{Fragment: "set.tags.id", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.tags.id"}}}}, Separator: ", "}}},
 		},
-		Reread: []dql.Node{
-			dql.Use{Fragment: "select.tag.full.flat"},
-			dql.Use{Fragment: "clause.where", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.tags.id"}, "1": dql.Param("id")}}}},
-		},
-		Generated: "id",
 	}
 	tagPatch = &dql.Query{
 		Name:      "tag.patch",

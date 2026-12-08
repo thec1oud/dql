@@ -339,13 +339,15 @@ var buildShapes = shapes.Layer
 // bundle's.
 //
 // Which Draft fields are required depends on how the dialect returns
-// written rows, which its plugin's profile says.
+// written rows, which its plugin's profile says. MariaDB's Drafts, whose
+// inserts return their rows, keep the fields of MySQL's, which re-read
+// them (decided 2026-12-08).
 func shapeLayer(ctx context.Context, b *irv1.Bundle, c *config.Config) ([]*irv1.Diagnostic, error) {
 	p, err := profile(ctx, b)
 	if err != nil {
 		return nil, err
 	}
-	layer, ds, err := buildShapes(b.GetCatalogs(), c.CustomShapes(), shapes.Options{ReadBack: p.GetReturnedRows() == irv1.ReturnedRows_RETURNED_ROWS_REREAD})
+	layer, ds, err := buildShapes(b.GetCatalogs(), c.CustomShapes(), shapes.Options{ReadBack: p.GetReturnedRows() != irv1.ReturnedRows_RETURNED_ROWS_UNSPECIFIED && p.GetReturnedRows() != irv1.ReturnedRows_RETURNED_ROWS_CLAUSE})
 	if err != nil {
 		return nil, err
 	}

@@ -316,11 +316,7 @@ var (
 		Writes:  true,
 		Types:   map[string]string{"id": "char", "name": "text"},
 		Plan: []dql.Node{
-			dql.Use{Fragment: "insert.tenants", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.tenants.id"}, dql.Use{Fragment: "name.tenants.name"}}, Separator: ", "}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("name")}, Separator: ", "}}}}},
-		},
-		Reread: []dql.Node{
-			dql.Use{Fragment: "select.tenant.full.flat"},
-			dql.Use{Fragment: "clause.where", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.tenants.id"}, "1": dql.Param("id")}}}},
+			dql.Use{Fragment: "insert.tenants", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.tenants.id"}, dql.Use{Fragment: "name.tenants.name"}}, Separator: ", "}, "returning": dql.Use{Fragment: "returning.tenant.full.flat"}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("name")}, Separator: ", "}}}}},
 		},
 	}
 	tenantInsertOrIgnoreByPrimary = &dql.Query{
@@ -330,11 +326,7 @@ var (
 		Writes:  true,
 		Types:   map[string]string{"id": "char", "name": "text"},
 		Plan: []dql.Node{
-			dql.Use{Fragment: "ignore.tenants.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.tenants.id"}, dql.Use{Fragment: "name.tenants.name"}}, Separator: ", "}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("name")}, Separator: ", "}}}}},
-		},
-		Reread: []dql.Node{
-			dql.Use{Fragment: "select.tenant.full.flat"},
-			dql.Use{Fragment: "clause.where", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.tenants.id"}, "1": dql.Param("id")}}}},
+			dql.Use{Fragment: "ignore.tenants.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.tenants.id"}, dql.Use{Fragment: "name.tenants.name"}}, Separator: ", "}, "returning": dql.Use{Fragment: "returning.tenant.full.flat"}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("name")}, Separator: ", "}}}}},
 		},
 	}
 	tenantUpsertByPrimary = &dql.Query{
@@ -344,11 +336,7 @@ var (
 		Writes:  true,
 		Types:   map[string]string{"id": "char", "name": "text"},
 		Plan: []dql.Node{
-			dql.Use{Fragment: "upsert.tenants.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.tenants.id"}, dql.Use{Fragment: "name.tenants.name"}}, Separator: ", "}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("name")}, Separator: ", "}}}, "sets": dql.List{Items: []dql.Node{dql.Use{Fragment: "set.tenants.name", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "excluded.tenants.name"}}}}, Separator: ", "}}},
-		},
-		Reread: []dql.Node{
-			dql.Use{Fragment: "select.tenant.full.flat"},
-			dql.Use{Fragment: "clause.where", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.tenants.id"}, "1": dql.Param("id")}}}},
+			dql.Use{Fragment: "upsert.tenants.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.tenants.id"}, dql.Use{Fragment: "name.tenants.name"}}, Separator: ", "}, "returning": dql.Use{Fragment: "returning.tenant.full.flat"}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("name")}, Separator: ", "}}}, "sets": dql.List{Items: []dql.Node{dql.Use{Fragment: "set.tenants.name", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "excluded.tenants.name"}}}}, Separator: ", "}}},
 		},
 	}
 	tenantUpsertSetByPrimary = &dql.Query{
@@ -358,11 +346,7 @@ var (
 		Writes:  true,
 		Types:   map[string]string{"id": "char", "name": "text", "set.name": "text"},
 		Plan: []dql.Node{
-			dql.Use{Fragment: "upsert.tenants.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.tenants.id"}, dql.Use{Fragment: "name.tenants.name"}}, Separator: ", "}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("name")}, Separator: ", "}}}, "sets": dql.List{Items: []dql.Node{dql.Use{Fragment: "set.tenants.name", Holes: map[string]dql.Node{"0": dql.Param("set.name")}}, dql.Use{Fragment: "set.tenants.id", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.tenants.id"}}}}, Separator: ", "}}},
-		},
-		Reread: []dql.Node{
-			dql.Use{Fragment: "select.tenant.full.flat"},
-			dql.Use{Fragment: "clause.where", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.tenants.id"}, "1": dql.Param("id")}}}},
+			dql.Use{Fragment: "upsert.tenants.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.tenants.id"}, dql.Use{Fragment: "name.tenants.name"}}, Separator: ", "}, "returning": dql.Use{Fragment: "returning.tenant.full.flat"}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("name")}, Separator: ", "}}}, "sets": dql.List{Items: []dql.Node{dql.Use{Fragment: "set.tenants.name", Holes: map[string]dql.Node{"0": dql.Param("set.name")}}, dql.Use{Fragment: "set.tenants.id", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.tenants.id"}}}}, Separator: ", "}}},
 		},
 	}
 	tenantPatch = &dql.Query{

@@ -508,11 +508,7 @@ var (
 		Writes:  true,
 		Types:   map[string]string{"user_id": "bigint", "bio": "text", "birthday": "date"},
 		Plan: []dql.Node{
-			dql.Use{Fragment: "insert.profiles", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.profiles.user_id"}, dql.Use{Fragment: "name.profiles.bio"}, dql.Use{Fragment: "name.profiles.birthday"}}, Separator: ", "}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("user_id"), dql.Param("bio"), dql.Param("birthday")}, Separator: ", "}}}}},
-		},
-		Reread: []dql.Node{
-			dql.Use{Fragment: "select.profile.full.flat"},
-			dql.Use{Fragment: "clause.where", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.profiles.user_id"}, "1": dql.Param("user_id")}}}},
+			dql.Use{Fragment: "insert.profiles", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.profiles.user_id"}, dql.Use{Fragment: "name.profiles.bio"}, dql.Use{Fragment: "name.profiles.birthday"}}, Separator: ", "}, "returning": dql.Use{Fragment: "returning.profile.full.flat"}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("user_id"), dql.Param("bio"), dql.Param("birthday")}, Separator: ", "}}}}},
 		},
 	}
 	profileInsertOrIgnoreByPrimary = &dql.Query{
@@ -522,11 +518,7 @@ var (
 		Writes:  true,
 		Types:   map[string]string{"user_id": "bigint", "bio": "text", "birthday": "date"},
 		Plan: []dql.Node{
-			dql.Use{Fragment: "ignore.profiles.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.profiles.user_id"}, dql.Use{Fragment: "name.profiles.bio"}, dql.Use{Fragment: "name.profiles.birthday"}}, Separator: ", "}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("user_id"), dql.Param("bio"), dql.Param("birthday")}, Separator: ", "}}}}},
-		},
-		Reread: []dql.Node{
-			dql.Use{Fragment: "select.profile.full.flat"},
-			dql.Use{Fragment: "clause.where", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.profiles.user_id"}, "1": dql.Param("user_id")}}}},
+			dql.Use{Fragment: "ignore.profiles.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.profiles.user_id"}, dql.Use{Fragment: "name.profiles.bio"}, dql.Use{Fragment: "name.profiles.birthday"}}, Separator: ", "}, "returning": dql.Use{Fragment: "returning.profile.full.flat"}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("user_id"), dql.Param("bio"), dql.Param("birthday")}, Separator: ", "}}}}},
 		},
 	}
 	profileUpsertByPrimary = &dql.Query{
@@ -536,11 +528,7 @@ var (
 		Writes:  true,
 		Types:   map[string]string{"user_id": "bigint", "bio": "text", "birthday": "date"},
 		Plan: []dql.Node{
-			dql.Use{Fragment: "upsert.profiles.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.profiles.user_id"}, dql.Use{Fragment: "name.profiles.bio"}, dql.Use{Fragment: "name.profiles.birthday"}}, Separator: ", "}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("user_id"), dql.Param("bio"), dql.Param("birthday")}, Separator: ", "}}}, "sets": dql.List{Items: []dql.Node{dql.Use{Fragment: "set.profiles.bio", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "excluded.profiles.bio"}}}, dql.Use{Fragment: "set.profiles.birthday", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "excluded.profiles.birthday"}}}}, Separator: ", "}}},
-		},
-		Reread: []dql.Node{
-			dql.Use{Fragment: "select.profile.full.flat"},
-			dql.Use{Fragment: "clause.where", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.profiles.user_id"}, "1": dql.Param("user_id")}}}},
+			dql.Use{Fragment: "upsert.profiles.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.profiles.user_id"}, dql.Use{Fragment: "name.profiles.bio"}, dql.Use{Fragment: "name.profiles.birthday"}}, Separator: ", "}, "returning": dql.Use{Fragment: "returning.profile.full.flat"}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("user_id"), dql.Param("bio"), dql.Param("birthday")}, Separator: ", "}}}, "sets": dql.List{Items: []dql.Node{dql.Use{Fragment: "set.profiles.bio", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "excluded.profiles.bio"}}}, dql.Use{Fragment: "set.profiles.birthday", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "excluded.profiles.birthday"}}}}, Separator: ", "}}},
 		},
 	}
 	profileUpsertSetByPrimary = &dql.Query{
@@ -550,11 +538,7 @@ var (
 		Writes:  true,
 		Types:   map[string]string{"user_id": "bigint", "bio": "text", "birthday": "date", "set.bio": "text", "set.birthday": "date"},
 		Plan: []dql.Node{
-			dql.Use{Fragment: "upsert.profiles.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.profiles.user_id"}, dql.Use{Fragment: "name.profiles.bio"}, dql.Use{Fragment: "name.profiles.birthday"}}, Separator: ", "}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("user_id"), dql.Param("bio"), dql.Param("birthday")}, Separator: ", "}}}, "sets": dql.List{Items: []dql.Node{dql.Use{Fragment: "set.profiles.bio", Holes: map[string]dql.Node{"0": dql.Param("set.bio")}}, dql.Use{Fragment: "set.profiles.birthday", Holes: map[string]dql.Node{"0": dql.Param("set.birthday")}}, dql.Use{Fragment: "set.profiles.user_id", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.profiles.user_id"}}}}, Separator: ", "}}},
-		},
-		Reread: []dql.Node{
-			dql.Use{Fragment: "select.profile.full.flat"},
-			dql.Use{Fragment: "clause.where", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.profiles.user_id"}, "1": dql.Param("user_id")}}}},
+			dql.Use{Fragment: "upsert.profiles.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.profiles.user_id"}, dql.Use{Fragment: "name.profiles.bio"}, dql.Use{Fragment: "name.profiles.birthday"}}, Separator: ", "}, "returning": dql.Use{Fragment: "returning.profile.full.flat"}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("user_id"), dql.Param("bio"), dql.Param("birthday")}, Separator: ", "}}}, "sets": dql.List{Items: []dql.Node{dql.Use{Fragment: "set.profiles.bio", Holes: map[string]dql.Node{"0": dql.Param("set.bio")}}, dql.Use{Fragment: "set.profiles.birthday", Holes: map[string]dql.Node{"0": dql.Param("set.birthday")}}, dql.Use{Fragment: "set.profiles.user_id", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.profiles.user_id"}}}}, Separator: ", "}}},
 		},
 	}
 	profilePatch = &dql.Query{
