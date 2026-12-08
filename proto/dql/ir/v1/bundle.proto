@@ -98,6 +98,11 @@ enum ReturnedRows {
   // last insert ID; a key column filled by any other default must be set by
   // the Draft (decided 2026-11-26).
   RETURNED_ROWS_REREAD = 2;
+  // An INSERT's clause returns them, RETURNING, as with CLAUSE, and an
+  // UPDATE's are re-read as with REREAD: MariaDB before 13.0 has RETURNING
+  // on INSERT and DELETE only. The fragment table has a returning fragment
+  // for each Full.
+  RETURNED_ROWS_CLAUSE_ON_INSERT = 3;
 }
 
 // The statements the runtime runs to route reads to replicas (§22.5).

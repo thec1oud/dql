@@ -916,13 +916,8 @@ var (
 		Writes:  true,
 		Types:   map[string]string{"id": "bigint", "author_id": "bigint", "editor_id": "bigint", "title": "text", "status": "enum", "published_at": "timestamp", "featured": "tinyint"},
 		Plan: []dql.Node{
-			dql.Use{Fragment: "insert.posts", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.posts.id"}, dql.Use{Fragment: "name.posts.author_id"}, dql.Use{Fragment: "name.posts.editor_id"}, dql.Use{Fragment: "name.posts.title"}, dql.Use{Fragment: "name.posts.status"}, dql.Use{Fragment: "name.posts.published_at"}, dql.Use{Fragment: "name.posts.featured"}}, Separator: ", "}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("author_id"), dql.Param("editor_id"), dql.Param("title"), dql.Param("status"), dql.Param("published_at"), dql.Param("featured")}, Separator: ", "}}}}},
+			dql.Use{Fragment: "insert.posts", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.posts.id"}, dql.Use{Fragment: "name.posts.author_id"}, dql.Use{Fragment: "name.posts.editor_id"}, dql.Use{Fragment: "name.posts.title"}, dql.Use{Fragment: "name.posts.status"}, dql.Use{Fragment: "name.posts.published_at"}, dql.Use{Fragment: "name.posts.featured"}}, Separator: ", "}, "returning": dql.Use{Fragment: "returning.post.full.flat"}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("author_id"), dql.Param("editor_id"), dql.Param("title"), dql.Param("status"), dql.Param("published_at"), dql.Param("featured")}, Separator: ", "}}}}},
 		},
-		Reread: []dql.Node{
-			dql.Use{Fragment: "select.post.full.flat"},
-			dql.Use{Fragment: "clause.where", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.posts.id"}, "1": dql.Param("id")}}}},
-		},
-		Generated: "id",
 	}
 	postInsertOrIgnoreByPrimary = &dql.Query{
 		Name:    "post.insert_or_ignore.by_primary",
@@ -931,13 +926,8 @@ var (
 		Writes:  true,
 		Types:   map[string]string{"id": "bigint", "author_id": "bigint", "editor_id": "bigint", "title": "text", "status": "enum", "published_at": "timestamp", "featured": "tinyint"},
 		Plan: []dql.Node{
-			dql.Use{Fragment: "ignore.posts.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.posts.id"}, dql.Use{Fragment: "name.posts.author_id"}, dql.Use{Fragment: "name.posts.editor_id"}, dql.Use{Fragment: "name.posts.title"}, dql.Use{Fragment: "name.posts.status"}, dql.Use{Fragment: "name.posts.published_at"}, dql.Use{Fragment: "name.posts.featured"}}, Separator: ", "}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("author_id"), dql.Param("editor_id"), dql.Param("title"), dql.Param("status"), dql.Param("published_at"), dql.Param("featured")}, Separator: ", "}}}}},
+			dql.Use{Fragment: "ignore.posts.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.posts.id"}, dql.Use{Fragment: "name.posts.author_id"}, dql.Use{Fragment: "name.posts.editor_id"}, dql.Use{Fragment: "name.posts.title"}, dql.Use{Fragment: "name.posts.status"}, dql.Use{Fragment: "name.posts.published_at"}, dql.Use{Fragment: "name.posts.featured"}}, Separator: ", "}, "returning": dql.Use{Fragment: "returning.post.full.flat"}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("author_id"), dql.Param("editor_id"), dql.Param("title"), dql.Param("status"), dql.Param("published_at"), dql.Param("featured")}, Separator: ", "}}}}},
 		},
-		Reread: []dql.Node{
-			dql.Use{Fragment: "select.post.full.flat"},
-			dql.Use{Fragment: "clause.where", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.posts.id"}, "1": dql.Param("id")}}}},
-		},
-		Generated: "id",
 	}
 	postUpsertByPrimary = &dql.Query{
 		Name:    "post.upsert.by_primary",
@@ -946,13 +936,8 @@ var (
 		Writes:  true,
 		Types:   map[string]string{"id": "bigint", "author_id": "bigint", "editor_id": "bigint", "title": "text", "status": "enum", "published_at": "timestamp", "featured": "tinyint"},
 		Plan: []dql.Node{
-			dql.Use{Fragment: "upsert.posts.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.posts.id"}, dql.Use{Fragment: "name.posts.author_id"}, dql.Use{Fragment: "name.posts.editor_id"}, dql.Use{Fragment: "name.posts.title"}, dql.Use{Fragment: "name.posts.status"}, dql.Use{Fragment: "name.posts.published_at"}, dql.Use{Fragment: "name.posts.featured"}}, Separator: ", "}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("author_id"), dql.Param("editor_id"), dql.Param("title"), dql.Param("status"), dql.Param("published_at"), dql.Param("featured")}, Separator: ", "}}}, "sets": dql.List{Items: []dql.Node{dql.Use{Fragment: "set.posts.author_id", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "excluded.posts.author_id"}}}, dql.Use{Fragment: "set.posts.editor_id", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "excluded.posts.editor_id"}}}, dql.Use{Fragment: "set.posts.title", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "excluded.posts.title"}}}, dql.Use{Fragment: "set.posts.status", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "excluded.posts.status"}}}, dql.Use{Fragment: "set.posts.published_at", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "excluded.posts.published_at"}}}, dql.Use{Fragment: "set.posts.featured", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "excluded.posts.featured"}}}}, Separator: ", "}}},
+			dql.Use{Fragment: "upsert.posts.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.posts.id"}, dql.Use{Fragment: "name.posts.author_id"}, dql.Use{Fragment: "name.posts.editor_id"}, dql.Use{Fragment: "name.posts.title"}, dql.Use{Fragment: "name.posts.status"}, dql.Use{Fragment: "name.posts.published_at"}, dql.Use{Fragment: "name.posts.featured"}}, Separator: ", "}, "returning": dql.Use{Fragment: "returning.post.full.flat"}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("author_id"), dql.Param("editor_id"), dql.Param("title"), dql.Param("status"), dql.Param("published_at"), dql.Param("featured")}, Separator: ", "}}}, "sets": dql.List{Items: []dql.Node{dql.Use{Fragment: "set.posts.author_id", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "excluded.posts.author_id"}}}, dql.Use{Fragment: "set.posts.editor_id", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "excluded.posts.editor_id"}}}, dql.Use{Fragment: "set.posts.title", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "excluded.posts.title"}}}, dql.Use{Fragment: "set.posts.status", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "excluded.posts.status"}}}, dql.Use{Fragment: "set.posts.published_at", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "excluded.posts.published_at"}}}, dql.Use{Fragment: "set.posts.featured", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "excluded.posts.featured"}}}}, Separator: ", "}}},
 		},
-		Reread: []dql.Node{
-			dql.Use{Fragment: "select.post.full.flat"},
-			dql.Use{Fragment: "clause.where", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.posts.id"}, "1": dql.Param("id")}}}},
-		},
-		Generated: "id",
 	}
 	postUpsertSetByPrimary = &dql.Query{
 		Name:    "post.upsert_set.by_primary",
@@ -961,13 +946,8 @@ var (
 		Writes:  true,
 		Types:   map[string]string{"id": "bigint", "author_id": "bigint", "editor_id": "bigint", "title": "text", "status": "enum", "published_at": "timestamp", "featured": "tinyint", "set.author_id": "bigint", "set.editor_id": "bigint", "set.title": "text", "set.status": "enum", "set.published_at": "timestamp", "set.featured": "tinyint"},
 		Plan: []dql.Node{
-			dql.Use{Fragment: "upsert.posts.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.posts.id"}, dql.Use{Fragment: "name.posts.author_id"}, dql.Use{Fragment: "name.posts.editor_id"}, dql.Use{Fragment: "name.posts.title"}, dql.Use{Fragment: "name.posts.status"}, dql.Use{Fragment: "name.posts.published_at"}, dql.Use{Fragment: "name.posts.featured"}}, Separator: ", "}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("author_id"), dql.Param("editor_id"), dql.Param("title"), dql.Param("status"), dql.Param("published_at"), dql.Param("featured")}, Separator: ", "}}}, "sets": dql.List{Items: []dql.Node{dql.Use{Fragment: "set.posts.author_id", Holes: map[string]dql.Node{"0": dql.Param("set.author_id")}}, dql.Use{Fragment: "set.posts.editor_id", Holes: map[string]dql.Node{"0": dql.Param("set.editor_id")}}, dql.Use{Fragment: "set.posts.title", Holes: map[string]dql.Node{"0": dql.Param("set.title")}}, dql.Use{Fragment: "set.posts.status", Holes: map[string]dql.Node{"0": dql.Param("set.status")}}, dql.Use{Fragment: "set.posts.published_at", Holes: map[string]dql.Node{"0": dql.Param("set.published_at")}}, dql.Use{Fragment: "set.posts.featured", Holes: map[string]dql.Node{"0": dql.Param("set.featured")}}, dql.Use{Fragment: "set.posts.id", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.posts.id"}}}}, Separator: ", "}}},
+			dql.Use{Fragment: "upsert.posts.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.posts.id"}, dql.Use{Fragment: "name.posts.author_id"}, dql.Use{Fragment: "name.posts.editor_id"}, dql.Use{Fragment: "name.posts.title"}, dql.Use{Fragment: "name.posts.status"}, dql.Use{Fragment: "name.posts.published_at"}, dql.Use{Fragment: "name.posts.featured"}}, Separator: ", "}, "returning": dql.Use{Fragment: "returning.post.full.flat"}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("id"), dql.Param("author_id"), dql.Param("editor_id"), dql.Param("title"), dql.Param("status"), dql.Param("published_at"), dql.Param("featured")}, Separator: ", "}}}, "sets": dql.List{Items: []dql.Node{dql.Use{Fragment: "set.posts.author_id", Holes: map[string]dql.Node{"0": dql.Param("set.author_id")}}, dql.Use{Fragment: "set.posts.editor_id", Holes: map[string]dql.Node{"0": dql.Param("set.editor_id")}}, dql.Use{Fragment: "set.posts.title", Holes: map[string]dql.Node{"0": dql.Param("set.title")}}, dql.Use{Fragment: "set.posts.status", Holes: map[string]dql.Node{"0": dql.Param("set.status")}}, dql.Use{Fragment: "set.posts.published_at", Holes: map[string]dql.Node{"0": dql.Param("set.published_at")}}, dql.Use{Fragment: "set.posts.featured", Holes: map[string]dql.Node{"0": dql.Param("set.featured")}}, dql.Use{Fragment: "set.posts.id", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.posts.id"}}}}, Separator: ", "}}},
 		},
-		Reread: []dql.Node{
-			dql.Use{Fragment: "select.post.full.flat"},
-			dql.Use{Fragment: "clause.where", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.posts.id"}, "1": dql.Param("id")}}}},
-		},
-		Generated: "id",
 	}
 	postPatch = &dql.Query{
 		Name:      "post.patch",

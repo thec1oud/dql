@@ -4785,7 +4785,7 @@
       "STATEMENT_MODE_PREPARE",
       "STATEMENT_MODE_SIMPLE"
     ],
-    "returnedRows": "RETURNED_ROWS_REREAD"
+    "returnedRows": "RETURNED_ROWS_CLAUSE_ON_INSERT"
   },
   "queries": {
     "queries": [
@@ -5663,6 +5663,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.post.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -5708,40 +5714,7 @@
             "catalog": "shop",
             "object": "posts"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.post.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "op.eq",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "col.posts.id"
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "param": "id"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          "generated": "id"
-        }
+        ]
       },
       {
         "name": {
@@ -5951,6 +5924,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.post.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -5996,40 +5975,7 @@
             "catalog": "shop",
             "object": "posts"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.post.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "op.eq",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "col.posts.id"
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "param": "id"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          "generated": "id"
-        }
+        ]
       },
       {
         "name": {
@@ -6776,6 +6722,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.post.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -6907,40 +6859,7 @@
             "catalog": "shop",
             "object": "posts"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.post.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "op.eq",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "col.posts.id"
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "param": "id"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          "generated": "id"
-        }
+        ]
       },
       {
         "name": {
@@ -7278,6 +7197,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.post.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -7410,40 +7335,7 @@
             "catalog": "shop",
             "object": "posts"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.post.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "op.eq",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "col.posts.id"
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "param": "id"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          "generated": "id"
-        }
+        ]
       },
       {
         "name": {
@@ -7893,6 +7785,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.post_tag.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -7923,65 +7821,7 @@
             "catalog": "shop",
             "object": "post_tags"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.post_tag.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "bool.and",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "op.eq",
-                            "holes": [
-                              {
-                                "hole": "0",
-                                "fragment": {
-                                  "fragment": "col.post_tags.post_id"
-                                }
-                              },
-                              {
-                                "hole": "1",
-                                "param": "post_id"
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "fragment": {
-                            "fragment": "op.eq",
-                            "holes": [
-                              {
-                                "hole": "0",
-                                "fragment": {
-                                  "fragment": "col.post_tags.tag_id"
-                                }
-                              },
-                              {
-                                "hole": "1",
-                                "param": "tag_id"
-                              }
-                            ]
-                          }
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        }
+        ]
       },
       {
         "name": {
@@ -8051,6 +7891,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.post_tag.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -8081,65 +7927,7 @@
             "catalog": "shop",
             "object": "post_tags"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.post_tag.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "bool.and",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "op.eq",
-                            "holes": [
-                              {
-                                "hole": "0",
-                                "fragment": {
-                                  "fragment": "col.post_tags.post_id"
-                                }
-                              },
-                              {
-                                "hole": "1",
-                                "param": "post_id"
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "fragment": {
-                            "fragment": "op.eq",
-                            "holes": [
-                              {
-                                "hole": "0",
-                                "fragment": {
-                                  "fragment": "col.post_tags.tag_id"
-                                }
-                              },
-                              {
-                                "hole": "1",
-                                "param": "tag_id"
-                              }
-                            ]
-                          }
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        }
+        ]
       },
       {
         "name": {
@@ -8209,6 +7997,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.post_tag.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -8260,65 +8054,7 @@
             "catalog": "shop",
             "object": "post_tags"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.post_tag.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "bool.and",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "op.eq",
-                            "holes": [
-                              {
-                                "hole": "0",
-                                "fragment": {
-                                  "fragment": "col.post_tags.post_id"
-                                }
-                              },
-                              {
-                                "hole": "1",
-                                "param": "post_id"
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "fragment": {
-                            "fragment": "op.eq",
-                            "holes": [
-                              {
-                                "hole": "0",
-                                "fragment": {
-                                  "fragment": "col.post_tags.tag_id"
-                                }
-                              },
-                              {
-                                "hole": "1",
-                                "param": "tag_id"
-                              }
-                            ]
-                          }
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        }
+        ]
       },
       {
         "name": {
@@ -8388,6 +8124,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.post_tag.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -8439,65 +8181,7 @@
             "catalog": "shop",
             "object": "post_tags"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.post_tag.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "bool.and",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "op.eq",
-                            "holes": [
-                              {
-                                "hole": "0",
-                                "fragment": {
-                                  "fragment": "col.post_tags.post_id"
-                                }
-                              },
-                              {
-                                "hole": "1",
-                                "param": "post_id"
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "fragment": {
-                            "fragment": "op.eq",
-                            "holes": [
-                              {
-                                "hole": "0",
-                                "fragment": {
-                                  "fragment": "col.post_tags.tag_id"
-                                }
-                              },
-                              {
-                                "hole": "1",
-                                "param": "tag_id"
-                              }
-                            ]
-                          }
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        }
+        ]
       },
       {
         "name": {
@@ -8854,6 +8538,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.profile.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -8887,39 +8577,7 @@
             "catalog": "shop",
             "object": "profiles"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.profile.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "op.eq",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "col.profiles.user_id"
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "param": "user_id"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        }
+        ]
       },
       {
         "name": {
@@ -9010,6 +8668,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.profile.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -9043,39 +8707,7 @@
             "catalog": "shop",
             "object": "profiles"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.profile.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "op.eq",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "col.profiles.user_id"
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "param": "user_id"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        }
+        ]
       },
       {
         "name": {
@@ -9415,6 +9047,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.profile.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -9482,39 +9120,7 @@
             "catalog": "shop",
             "object": "profiles"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.profile.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "op.eq",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "col.profiles.user_id"
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "param": "user_id"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        }
+        ]
       },
       {
         "name": {
@@ -9633,6 +9239,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.profile.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -9709,39 +9321,7 @@
             "catalog": "shop",
             "object": "profiles"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.profile.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "op.eq",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "col.profiles.user_id"
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "param": "user_id"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        }
+        ]
       },
       {
         "name": {
@@ -10282,6 +9862,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.tag.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -10312,40 +9898,7 @@
             "catalog": "shop",
             "object": "tags"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.tag.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "op.eq",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "col.tags.id"
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "param": "id"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          "generated": "id"
-        }
+        ]
       },
       {
         "name": {
@@ -10424,6 +9977,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.tag.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -10454,40 +10013,7 @@
             "catalog": "shop",
             "object": "tags"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.tag.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "op.eq",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "col.tags.id"
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "param": "id"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          "generated": "id"
-        }
+        ]
       },
       {
         "name": {
@@ -10566,6 +10092,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.tag.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -10596,40 +10128,7 @@
             "catalog": "shop",
             "object": "tags"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.tag.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "op.eq",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "col.tags.id"
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "param": "id"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          "generated": "id"
-        }
+        ]
       },
       {
         "name": {
@@ -10921,6 +10420,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.tag.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -10972,39 +10477,7 @@
             "catalog": "shop",
             "object": "tags"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.tag.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "op.eq",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "col.tags.name"
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "param": "name"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        }
+        ]
       },
       {
         "name": {
@@ -11083,6 +10556,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.tag.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -11134,40 +10613,7 @@
             "catalog": "shop",
             "object": "tags"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.tag.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "op.eq",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "col.tags.id"
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "param": "id"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          "generated": "id"
-        }
+        ]
       },
       {
         "name": {
@@ -11267,6 +10713,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.tag.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -11329,39 +10781,7 @@
             "catalog": "shop",
             "object": "tags"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.tag.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "op.eq",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "col.tags.name"
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "param": "name"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        }
+        ]
       },
       {
         "name": {
@@ -11461,6 +10881,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.tag.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -11523,40 +10949,7 @@
             "catalog": "shop",
             "object": "tags"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.tag.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "op.eq",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "col.tags.id"
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "param": "id"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          "generated": "id"
-        }
+        ]
       },
       {
         "name": {
@@ -11945,7 +11338,8 @@
                   }
                 }
               }
-            }
+            },
+            "optional": true
           },
           {
             "name": "name",
@@ -11996,6 +11390,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.tenant.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -12026,39 +11426,7 @@
             "catalog": "shop",
             "object": "tenants"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.tenant.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "op.eq",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "col.tenants.id"
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "param": "id"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        }
+        ]
       },
       {
         "name": {
@@ -12103,7 +11471,8 @@
                   }
                 }
               }
-            }
+            },
+            "optional": true
           },
           {
             "name": "name",
@@ -12154,6 +11523,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.tenant.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -12184,39 +11559,7 @@
             "catalog": "shop",
             "object": "tenants"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.tenant.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "op.eq",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "col.tenants.id"
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "param": "id"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        }
+        ]
       },
       {
         "name": {
@@ -12484,7 +11827,8 @@
                   }
                 }
               }
-            }
+            },
+            "optional": true
           },
           {
             "name": "name",
@@ -12532,6 +11876,12 @@
                       }
                     ],
                     "separator": ", "
+                  }
+                },
+                {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.tenant.full.flat"
                   }
                 },
                 {
@@ -12586,39 +11936,7 @@
             "catalog": "shop",
             "object": "tenants"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.tenant.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "op.eq",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "col.tenants.id"
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "param": "id"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        }
+        ]
       },
       {
         "name": {
@@ -12663,7 +11981,8 @@
                   }
                 }
               }
-            }
+            },
+            "optional": true
           },
           {
             "name": "name",
@@ -12724,6 +12043,12 @@
                       }
                     ],
                     "separator": ", "
+                  }
+                },
+                {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.tenant.full.flat"
                   }
                 },
                 {
@@ -12789,39 +12114,7 @@
             "catalog": "shop",
             "object": "tenants"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.tenant.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "op.eq",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "col.tenants.id"
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "param": "id"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        }
+        ]
       },
       {
         "name": {
@@ -13734,6 +13027,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.user.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -13782,66 +13081,7 @@
             "catalog": "shop",
             "object": "users"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.user.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "bool.and",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "op.eq",
-                            "holes": [
-                              {
-                                "hole": "0",
-                                "fragment": {
-                                  "fragment": "col.users.tenant_id"
-                                }
-                              },
-                              {
-                                "hole": "1",
-                                "param": "scope.tenant_id"
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "fragment": {
-                            "fragment": "op.eq",
-                            "holes": [
-                              {
-                                "hole": "0",
-                                "fragment": {
-                                  "fragment": "col.users.id"
-                                }
-                              },
-                              {
-                                "hole": "1",
-                                "param": "id"
-                              }
-                            ]
-                          }
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          "generated": "id"
-        }
+        ]
       },
       {
         "name": {
@@ -14042,6 +13282,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.user.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -14090,66 +13336,7 @@
             "catalog": "shop",
             "object": "users"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.user.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "bool.and",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "op.eq",
-                            "holes": [
-                              {
-                                "hole": "0",
-                                "fragment": {
-                                  "fragment": "col.users.tenant_id"
-                                }
-                              },
-                              {
-                                "hole": "1",
-                                "param": "scope.tenant_id"
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "fragment": {
-                            "fragment": "op.eq",
-                            "holes": [
-                              {
-                                "hole": "0",
-                                "fragment": {
-                                  "fragment": "col.users.id"
-                                }
-                              },
-                              {
-                                "hole": "1",
-                                "param": "id"
-                              }
-                            ]
-                          }
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          "generated": "id"
-        }
+        ]
       },
       {
         "name": {
@@ -14350,6 +13537,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.user.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -14398,66 +13591,7 @@
             "catalog": "shop",
             "object": "users"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.user.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "bool.and",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "op.eq",
-                            "holes": [
-                              {
-                                "hole": "0",
-                                "fragment": {
-                                  "fragment": "col.users.tenant_id"
-                                }
-                              },
-                              {
-                                "hole": "1",
-                                "param": "scope.tenant_id"
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "fragment": {
-                            "fragment": "op.eq",
-                            "holes": [
-                              {
-                                "hole": "0",
-                                "fragment": {
-                                  "fragment": "col.users.id"
-                                }
-                              },
-                              {
-                                "hole": "1",
-                                "param": "id"
-                              }
-                            ]
-                          }
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          "generated": "id"
-        }
+        ]
       },
       {
         "name": {
@@ -15165,6 +14299,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.user.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -15287,66 +14427,7 @@
             "catalog": "shop",
             "object": "users"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.user.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "bool.and",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "op.eq",
-                            "holes": [
-                              {
-                                "hole": "0",
-                                "fragment": {
-                                  "fragment": "col.users.tenant_id"
-                                }
-                              },
-                              {
-                                "hole": "1",
-                                "param": "scope.tenant_id"
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "fragment": {
-                            "fragment": "op.eq",
-                            "holes": [
-                              {
-                                "hole": "0",
-                                "fragment": {
-                                  "fragment": "col.users.id"
-                                }
-                              },
-                              {
-                                "hole": "1",
-                                "param": "id"
-                              }
-                            ]
-                          }
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          "generated": "id"
-        }
+        ]
       },
       {
         "name": {
@@ -15547,6 +14628,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.user.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -15656,65 +14743,7 @@
             "catalog": "shop",
             "object": "users"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.user.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "bool.and",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "op.eq",
-                            "holes": [
-                              {
-                                "hole": "0",
-                                "fragment": {
-                                  "fragment": "col.users.tenant_id"
-                                }
-                              },
-                              {
-                                "hole": "1",
-                                "param": "scope.tenant_id"
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "fragment": {
-                            "fragment": "op.eq",
-                            "holes": [
-                              {
-                                "hole": "0",
-                                "fragment": {
-                                  "fragment": "col.users.email"
-                                }
-                              },
-                              {
-                                "hole": "1",
-                                "param": "email"
-                              }
-                            ]
-                          }
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        }
+        ]
       },
       {
         "name": {
@@ -15971,6 +15000,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.user.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -16087,66 +15122,7 @@
             "catalog": "shop",
             "object": "users"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.user.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "bool.and",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "op.eq",
-                            "holes": [
-                              {
-                                "hole": "0",
-                                "fragment": {
-                                  "fragment": "col.users.tenant_id"
-                                }
-                              },
-                              {
-                                "hole": "1",
-                                "param": "scope.tenant_id"
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "fragment": {
-                            "fragment": "op.eq",
-                            "holes": [
-                              {
-                                "hole": "0",
-                                "fragment": {
-                                  "fragment": "col.users.id"
-                                }
-                              },
-                              {
-                                "hole": "1",
-                                "param": "id"
-                              }
-                            ]
-                          }
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          "generated": "id"
-        }
+        ]
       },
       {
         "name": {
@@ -16403,6 +15379,12 @@
                   }
                 },
                 {
+                  "hole": "returning",
+                  "fragment": {
+                    "fragment": "returning.user.full.flat"
+                  }
+                },
+                {
                   "hole": "rows",
                   "fragment": {
                     "fragment": "values.row",
@@ -16519,65 +15501,7 @@
             "catalog": "shop",
             "object": "users"
           }
-        ],
-        "reread": {
-          "plan": {
-            "parts": [
-              {
-                "fragment": "select.user.full.flat"
-              },
-              {
-                "fragment": "clause.where",
-                "holes": [
-                  {
-                    "hole": "0",
-                    "fragment": {
-                      "fragment": "bool.and",
-                      "holes": [
-                        {
-                          "hole": "0",
-                          "fragment": {
-                            "fragment": "op.eq",
-                            "holes": [
-                              {
-                                "hole": "0",
-                                "fragment": {
-                                  "fragment": "col.users.tenant_id"
-                                }
-                              },
-                              {
-                                "hole": "1",
-                                "param": "scope.tenant_id"
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "hole": "1",
-                          "fragment": {
-                            "fragment": "op.eq",
-                            "holes": [
-                              {
-                                "hole": "0",
-                                "fragment": {
-                                  "fragment": "col.users.email"
-                                }
-                              },
-                              {
-                                "hole": "1",
-                                "param": "email"
-                              }
-                            ]
-                          }
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        }
+        ]
       }
     ],
     "fragments": {
@@ -16946,67 +15870,67 @@
         },
         {
           "id": "ignore.post_tags.PRIMARY",
-          "template": "INSERT IGNORE INTO `post_tags` ({cols}) VALUES {rows}",
+          "template": "INSERT IGNORE INTO `post_tags` ({cols}) VALUES {rows}{returning}",
           "fidelity": "FIDELITY_APPROXIMATE"
         },
         {
           "id": "ignore.posts.PRIMARY",
-          "template": "INSERT IGNORE INTO `posts` ({cols}) VALUES {rows}",
+          "template": "INSERT IGNORE INTO `posts` ({cols}) VALUES {rows}{returning}",
           "fidelity": "FIDELITY_APPROXIMATE"
         },
         {
           "id": "ignore.profiles.PRIMARY",
-          "template": "INSERT IGNORE INTO `profiles` ({cols}) VALUES {rows}",
+          "template": "INSERT IGNORE INTO `profiles` ({cols}) VALUES {rows}{returning}",
           "fidelity": "FIDELITY_APPROXIMATE"
         },
         {
           "id": "ignore.tags.PRIMARY",
-          "template": "INSERT IGNORE INTO `tags` ({cols}) VALUES {rows}",
+          "template": "INSERT IGNORE INTO `tags` ({cols}) VALUES {rows}{returning}",
           "fidelity": "FIDELITY_APPROXIMATE"
         },
         {
           "id": "ignore.tags.tags_name_key",
-          "template": "INSERT IGNORE INTO `tags` ({cols}) VALUES {rows}",
+          "template": "INSERT IGNORE INTO `tags` ({cols}) VALUES {rows}{returning}",
           "fidelity": "FIDELITY_APPROXIMATE"
         },
         {
           "id": "ignore.tenants.PRIMARY",
-          "template": "INSERT IGNORE INTO `tenants` ({cols}) VALUES {rows}",
+          "template": "INSERT IGNORE INTO `tenants` ({cols}) VALUES {rows}{returning}",
           "fidelity": "FIDELITY_APPROXIMATE"
         },
         {
           "id": "ignore.users.PRIMARY",
-          "template": "INSERT IGNORE INTO `users` ({cols}) VALUES {rows}",
+          "template": "INSERT IGNORE INTO `users` ({cols}) VALUES {rows}{returning}",
           "fidelity": "FIDELITY_APPROXIMATE"
         },
         {
           "id": "ignore.users.users_tenant_email_key",
-          "template": "INSERT IGNORE INTO `users` ({cols}) VALUES {rows}",
+          "template": "INSERT IGNORE INTO `users` ({cols}) VALUES {rows}{returning}",
           "fidelity": "FIDELITY_APPROXIMATE"
         },
         {
           "id": "insert.post_tags",
-          "template": "INSERT INTO `post_tags` ({cols}) VALUES {rows}"
+          "template": "INSERT INTO `post_tags` ({cols}) VALUES {rows}{returning}"
         },
         {
           "id": "insert.posts",
-          "template": "INSERT INTO `posts` ({cols}) VALUES {rows}"
+          "template": "INSERT INTO `posts` ({cols}) VALUES {rows}{returning}"
         },
         {
           "id": "insert.profiles",
-          "template": "INSERT INTO `profiles` ({cols}) VALUES {rows}"
+          "template": "INSERT INTO `profiles` ({cols}) VALUES {rows}{returning}"
         },
         {
           "id": "insert.tags",
-          "template": "INSERT INTO `tags` ({cols}) VALUES {rows}"
+          "template": "INSERT INTO `tags` ({cols}) VALUES {rows}{returning}"
         },
         {
           "id": "insert.tenants",
-          "template": "INSERT INTO `tenants` ({cols}) VALUES {rows}"
+          "template": "INSERT INTO `tenants` ({cols}) VALUES {rows}{returning}"
         },
         {
           "id": "insert.users",
-          "template": "INSERT INTO `users` ({cols}) VALUES {rows}"
+          "template": "INSERT INTO `users` ({cols}) VALUES {rows}{returning}"
         },
         {
           "id": "keyset.after",
@@ -17566,6 +16490,34 @@
           "template": "{0} >= {1} AND MOD({0} - {2}, @@SESSION.auto_increment_increment) = 0"
         },
         {
+          "id": "returning.post.full.flat",
+          "template": " RETURNING `posts`.`id`, `posts`.`author_id`, `posts`.`editor_id`, `posts`.`title`, `posts`.`slug`, `posts`.`status`, `posts`.`published_at`, `posts`.`featured`"
+        },
+        {
+          "id": "returning.post_tag.full.flat",
+          "template": " RETURNING `post_tags`.`post_id`, `post_tags`.`tag_id`"
+        },
+        {
+          "id": "returning.profile.full.flat",
+          "template": " RETURNING `profiles`.`user_id`, `profiles`.`bio`, `profiles`.`birthday`"
+        },
+        {
+          "id": "returning.published_post.full.flat",
+          "template": " RETURNING `published_posts`.`id`, `published_posts`.`title`, `published_posts`.`author_id`, `published_posts`.`published_at`"
+        },
+        {
+          "id": "returning.tag.full.flat",
+          "template": " RETURNING `tags`.`id`, `tags`.`name`"
+        },
+        {
+          "id": "returning.tenant.full.flat",
+          "template": " RETURNING `tenants`.`id`, `tenants`.`name`"
+        },
+        {
+          "id": "returning.user.full.flat",
+          "template": " RETURNING `users`.`id`, `users`.`tenant_id`, `users`.`email`, `users`.`display_name`, `users`.`created_at`, `users`.`updated_at`, `users`.`version`"
+        },
+        {
           "id": "select.distinct",
           "template": "SELECT DISTINCT {cols} FROM {from}"
         },
@@ -17723,42 +16675,42 @@
         },
         {
           "id": "upsert.post_tags.PRIMARY",
-          "template": "INSERT INTO `post_tags` ({cols}) VALUES {rows} ON DUPLICATE KEY UPDATE {sets}",
+          "template": "INSERT INTO `post_tags` ({cols}) VALUES {rows} ON DUPLICATE KEY UPDATE {sets}{returning}",
           "fidelity": "FIDELITY_EXACT"
         },
         {
           "id": "upsert.posts.PRIMARY",
-          "template": "INSERT INTO `posts` ({cols}) VALUES {rows} ON DUPLICATE KEY UPDATE {sets}",
+          "template": "INSERT INTO `posts` ({cols}) VALUES {rows} ON DUPLICATE KEY UPDATE {sets}{returning}",
           "fidelity": "FIDELITY_EXACT"
         },
         {
           "id": "upsert.profiles.PRIMARY",
-          "template": "INSERT INTO `profiles` ({cols}) VALUES {rows} ON DUPLICATE KEY UPDATE {sets}",
+          "template": "INSERT INTO `profiles` ({cols}) VALUES {rows} ON DUPLICATE KEY UPDATE {sets}{returning}",
           "fidelity": "FIDELITY_EXACT"
         },
         {
           "id": "upsert.tags.PRIMARY",
-          "template": "INSERT INTO `tags` ({cols}) VALUES {rows} ON DUPLICATE KEY UPDATE {sets}",
+          "template": "INSERT INTO `tags` ({cols}) VALUES {rows} ON DUPLICATE KEY UPDATE {sets}{returning}",
           "fidelity": "FIDELITY_APPROXIMATE"
         },
         {
           "id": "upsert.tags.tags_name_key",
-          "template": "INSERT INTO `tags` ({cols}) VALUES {rows} ON DUPLICATE KEY UPDATE {sets}",
+          "template": "INSERT INTO `tags` ({cols}) VALUES {rows} ON DUPLICATE KEY UPDATE {sets}{returning}",
           "fidelity": "FIDELITY_APPROXIMATE"
         },
         {
           "id": "upsert.tenants.PRIMARY",
-          "template": "INSERT INTO `tenants` ({cols}) VALUES {rows} ON DUPLICATE KEY UPDATE {sets}",
+          "template": "INSERT INTO `tenants` ({cols}) VALUES {rows} ON DUPLICATE KEY UPDATE {sets}{returning}",
           "fidelity": "FIDELITY_EXACT"
         },
         {
           "id": "upsert.users.PRIMARY",
-          "template": "INSERT INTO `users` ({cols}) VALUES {rows} ON DUPLICATE KEY UPDATE {sets}",
+          "template": "INSERT INTO `users` ({cols}) VALUES {rows} ON DUPLICATE KEY UPDATE {sets}{returning}",
           "fidelity": "FIDELITY_APPROXIMATE"
         },
         {
           "id": "upsert.users.users_tenant_email_key",
-          "template": "INSERT INTO `users` ({cols}) VALUES {rows} ON DUPLICATE KEY UPDATE {sets}",
+          "template": "INSERT INTO `users` ({cols}) VALUES {rows} ON DUPLICATE KEY UPDATE {sets}{returning}",
           "fidelity": "FIDELITY_APPROXIMATE"
         },
         {

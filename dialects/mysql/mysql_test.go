@@ -124,6 +124,9 @@ func TestInvoke(t *testing.T) {
 		p.GetConsistencyLevels()[1] != irv1.ConsistencyLevel_CONSISTENCY_ANY {
 		t.Errorf("MariaDB's replication: %v %v", p.GetReplication(), p.GetConsistencyLevels())
 	}
+	if r := res.GetBundle().GetCapabilities().GetReturnedRows(); r != irv1.ReturnedRows_RETURNED_ROWS_CLAUSE_ON_INSERT {
+		t.Errorf("MariaDB's returned rows: %v", r)
+	}
 	for _, f := range res.GetBundle().GetQueries().GetFragments().GetFragments() {
 		if f.GetId() == "lock.share" && f.GetTemplate() != " LOCK IN SHARE MODE" {
 			t.Errorf("lock.share on MariaDB: %q", f.GetTemplate())

@@ -147,7 +147,7 @@ func TestFragments(t *testing.T) {
 		"select.person.full.flat": "SELECT `people`.`id`, `people`.`email` FROM `people`",
 		"select.person_brief":     "SELECT `people`.`email` FROM `people`",
 		"select.pets.full.flat":   "SELECT `pets`.`we``ird` FROM `pets`",
-		// No write returns its rows; the runtime re-reads them.
+		// No MySQL write returns its rows; the runtime re-reads them.
 		"insert.shop.pets":         "INSERT INTO `pets` ({cols}) VALUES {rows}",
 		"update.shop.pets":         "UPDATE `pets` SET {sets}{where}",
 		"delete.shop.pets":         "DELETE FROM `pets`{where}",
@@ -206,20 +206,26 @@ func TestFragments(t *testing.T) {
 
 // MariaDB has no row alias, so an upsert reads the proposed row through
 // VALUES(), and it spells regular expressions, list membership and between
-// its own way.
+// its own way. Its inserts return their rows, and its updates do not.
 func TestMariaDBFragments(t *testing.T) {
 	b := fixture()
 	b.Catalogs = []*irv1.Catalog{b.Catalogs[0]}
 	b.Catalogs[0].Extensions = flavored("mariadb").Extensions
 	got := table(t, b)
 	for id, want := range map[string]string{
-		"excluded.pets.id":    "VALUES(`id`)",
-		"upsert.pets.PRIMARY": "INSERT INTO `pets` ({cols}) VALUES {rows} ON DUPLICATE KEY UPDATE {sets}",
-		"lock.share":          " LOCK IN SHARE MODE",
-		"op.regex_match":      "{0} REGEXP CONCAT('(?-i)', {1})",
-		"op.in":               "JSON_CONTAINS({1}, JSON_ARRAY({0}))",
-		"op.between":          "({0} >= {1} AND {0} <= {2})",
-		"op.eq":               "{0} = {1}",
+		"excluded.pets.id":           "VALUES(`id`)",
+		"upsert.pets.PRIMARY":        "INSERT INTO `pets` ({cols}) VALUES {rows} ON DUPLICATE KEY UPDATE {sets}{returning}",
+		"ignore.pets.PRIMARY":        "INSERT IGNORE INTO `pets` ({cols}) VALUES {rows}{returning}",
+		"insert.pets":                "INSERT INTO `pets` ({cols}) VALUES {rows}{returning}",
+		"update.pets":                "UPDATE `pets` SET {sets}{where}",
+		"select.person.full.flat":    "SELECT `people`.`id`, `people`.`email` FROM `people`",
+		"returning.person.full.flat": " RETURNING `people`.`id`, `people`.`email`",
+		"returning.person_brief":     " RETURNING `people`.`email`",
+		"lock.share":                 " LOCK IN SHARE MODE",
+		"op.regex_match":             "{0} REGEXP CONCAT('(?-i)', {1})",
+		"op.in":                      "JSON_CONTAINS({1}, JSON_ARRAY({0}))",
+		"op.between":                 "({0} >= {1} AND {0} <= {2})",
+		"op.eq":                      "{0} = {1}",
 	} {
 		if got[id].GetTemplate() != want {
 			t.Errorf("%s\n got %q\nwant %q", id, got[id].GetTemplate(), want)

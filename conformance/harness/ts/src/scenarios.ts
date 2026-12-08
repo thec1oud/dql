@@ -51,7 +51,7 @@ export const dialects: Readonly<Record<string, Dialect>> = {
     label: "MariaDB",
     env: "DQL_TEST_MARIADB_URL",
     modes: ["prepare", "simple"],
-    features: ["deadlock", "lock-timeout", "named-foreign-keys", "params-65535", "pattern-checks", "settable-identity", "stall", "tinyint-bool"],
+    features: ["deadlock", "lock-timeout", "named-foreign-keys", "params-65535", "pattern-checks", "returning", "settable-identity", "stall", "tinyint-bool"],
     database: mysql.mariadbDatabase,
   },
   sqlite: {

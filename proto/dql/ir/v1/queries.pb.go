@@ -240,8 +240,8 @@ type Query struct {
 	// column of an identifying key, so the extra-row check is skipped (§19).
 	AtMostOne bool `protobuf:"varint,15,opt,name=at_most_one,json=atMostOne,proto3" json:"at_most_one,omitempty"`
 	// On a dialect that returns written rows by re-reading them
-	// (returned_rows REREAD), how a builder write that returns rows reads
-	// them back (§20.1).
+	// (returned_rows REREAD), or an update's (CLAUSE_ON_INSERT), how a
+	// builder write that returns rows reads them back (§20.1).
 	Reread *Reread `protobuf:"bytes,16,opt,name=reread,proto3" json:"reread,omitempty"`
 	// On a dialect whose placeholders are positional, such as MySQL's ?, the
 	// value each placeholder of a query file's text takes, in order: an index

@@ -69,11 +69,7 @@ const postTagInsert: Query = {
   writes: true,
   types: { "post_id": "bigint", "tag_id": "bigint" },
   plan: [
-    use("insert.post_tags", { "cols": list([use("name.post_tags.post_id"), use("name.post_tags.tag_id")], ", "), "rows": use("values.row", { "0": list([param("post_id"), param("tag_id")], ", ") }) }),
-  ],
-  reread: [
-    use("select.post_tag.full.flat"),
-    use("clause.where", { "0": use("bool.and", { "0": use("op.eq", { "0": use("col.post_tags.post_id"), "1": param("post_id") }), "1": use("op.eq", { "0": use("col.post_tags.tag_id"), "1": param("tag_id") }) }) }),
+    use("insert.post_tags", { "cols": list([use("name.post_tags.post_id"), use("name.post_tags.tag_id")], ", "), "returning": use("returning.post_tag.full.flat"), "rows": use("values.row", { "0": list([param("post_id"), param("tag_id")], ", ") }) }),
   ],
 };
 
@@ -84,11 +80,7 @@ const postTagInsertOrIgnoreByPrimary: Query = {
   writes: true,
   types: { "post_id": "bigint", "tag_id": "bigint" },
   plan: [
-    use("ignore.post_tags.PRIMARY", { "cols": list([use("name.post_tags.post_id"), use("name.post_tags.tag_id")], ", "), "rows": use("values.row", { "0": list([param("post_id"), param("tag_id")], ", ") }) }),
-  ],
-  reread: [
-    use("select.post_tag.full.flat"),
-    use("clause.where", { "0": use("bool.and", { "0": use("op.eq", { "0": use("col.post_tags.post_id"), "1": param("post_id") }), "1": use("op.eq", { "0": use("col.post_tags.tag_id"), "1": param("tag_id") }) }) }),
+    use("ignore.post_tags.PRIMARY", { "cols": list([use("name.post_tags.post_id"), use("name.post_tags.tag_id")], ", "), "returning": use("returning.post_tag.full.flat"), "rows": use("values.row", { "0": list([param("post_id"), param("tag_id")], ", ") }) }),
   ],
 };
 
@@ -99,11 +91,7 @@ const postTagUpsertByPrimary: Query = {
   writes: true,
   types: { "post_id": "bigint", "tag_id": "bigint" },
   plan: [
-    use("upsert.post_tags.PRIMARY", { "cols": list([use("name.post_tags.post_id"), use("name.post_tags.tag_id")], ", "), "rows": use("values.row", { "0": list([param("post_id"), param("tag_id")], ", ") }), "sets": list([use("set.post_tags.post_id", { "0": use("excluded.post_tags.post_id") })], ", ") }),
-  ],
-  reread: [
-    use("select.post_tag.full.flat"),
-    use("clause.where", { "0": use("bool.and", { "0": use("op.eq", { "0": use("col.post_tags.post_id"), "1": param("post_id") }), "1": use("op.eq", { "0": use("col.post_tags.tag_id"), "1": param("tag_id") }) }) }),
+    use("upsert.post_tags.PRIMARY", { "cols": list([use("name.post_tags.post_id"), use("name.post_tags.tag_id")], ", "), "returning": use("returning.post_tag.full.flat"), "rows": use("values.row", { "0": list([param("post_id"), param("tag_id")], ", ") }), "sets": list([use("set.post_tags.post_id", { "0": use("excluded.post_tags.post_id") })], ", ") }),
   ],
 };
 
@@ -114,11 +102,7 @@ const postTagUpsertSetByPrimary: Query = {
   writes: true,
   types: { "post_id": "bigint", "tag_id": "bigint" },
   plan: [
-    use("upsert.post_tags.PRIMARY", { "cols": list([use("name.post_tags.post_id"), use("name.post_tags.tag_id")], ", "), "rows": use("values.row", { "0": list([param("post_id"), param("tag_id")], ", ") }), "sets": list([use("set.post_tags.post_id", { "0": use("col.post_tags.post_id") })], ", ") }),
-  ],
-  reread: [
-    use("select.post_tag.full.flat"),
-    use("clause.where", { "0": use("bool.and", { "0": use("op.eq", { "0": use("col.post_tags.post_id"), "1": param("post_id") }), "1": use("op.eq", { "0": use("col.post_tags.tag_id"), "1": param("tag_id") }) }) }),
+    use("upsert.post_tags.PRIMARY", { "cols": list([use("name.post_tags.post_id"), use("name.post_tags.tag_id")], ", "), "returning": use("returning.post_tag.full.flat"), "rows": use("values.row", { "0": list([param("post_id"), param("tag_id")], ", ") }), "sets": list([use("set.post_tags.post_id", { "0": use("col.post_tags.post_id") })], ", ") }),
   ],
 };
 
@@ -343,13 +327,8 @@ const postInsert: Query = {
   writes: true,
   types: { "id": "bigint", "author_id": "bigint", "editor_id": "bigint", "title": "text", "status": "enum", "published_at": "timestamp", "featured": "tinyint" },
   plan: [
-    use("insert.posts", { "cols": list([use("name.posts.id"), use("name.posts.author_id"), use("name.posts.editor_id"), use("name.posts.title"), use("name.posts.status"), use("name.posts.published_at"), use("name.posts.featured")], ", "), "rows": use("values.row", { "0": list([param("id"), param("author_id"), param("editor_id"), param("title"), param("status"), param("published_at"), param("featured")], ", ") }) }),
+    use("insert.posts", { "cols": list([use("name.posts.id"), use("name.posts.author_id"), use("name.posts.editor_id"), use("name.posts.title"), use("name.posts.status"), use("name.posts.published_at"), use("name.posts.featured")], ", "), "returning": use("returning.post.full.flat"), "rows": use("values.row", { "0": list([param("id"), param("author_id"), param("editor_id"), param("title"), param("status"), param("published_at"), param("featured")], ", ") }) }),
   ],
-  reread: [
-    use("select.post.full.flat"),
-    use("clause.where", { "0": use("bool.and", { "0": use("op.is_null", { "0": use("col.posts.deleted_at") }), "1": use("op.eq", { "0": use("col.posts.id"), "1": param("id") }) }) }),
-  ],
-  generated: "id",
 };
 
 const postInsertOrIgnoreByPrimary: Query = {
@@ -359,13 +338,8 @@ const postInsertOrIgnoreByPrimary: Query = {
   writes: true,
   types: { "id": "bigint", "author_id": "bigint", "editor_id": "bigint", "title": "text", "status": "enum", "published_at": "timestamp", "featured": "tinyint" },
   plan: [
-    use("ignore.posts.PRIMARY", { "cols": list([use("name.posts.id"), use("name.posts.author_id"), use("name.posts.editor_id"), use("name.posts.title"), use("name.posts.status"), use("name.posts.published_at"), use("name.posts.featured")], ", "), "rows": use("values.row", { "0": list([param("id"), param("author_id"), param("editor_id"), param("title"), param("status"), param("published_at"), param("featured")], ", ") }) }),
+    use("ignore.posts.PRIMARY", { "cols": list([use("name.posts.id"), use("name.posts.author_id"), use("name.posts.editor_id"), use("name.posts.title"), use("name.posts.status"), use("name.posts.published_at"), use("name.posts.featured")], ", "), "returning": use("returning.post.full.flat"), "rows": use("values.row", { "0": list([param("id"), param("author_id"), param("editor_id"), param("title"), param("status"), param("published_at"), param("featured")], ", ") }) }),
   ],
-  reread: [
-    use("select.post.full.flat"),
-    use("clause.where", { "0": use("bool.and", { "0": use("op.is_null", { "0": use("col.posts.deleted_at") }), "1": use("op.eq", { "0": use("col.posts.id"), "1": param("id") }) }) }),
-  ],
-  generated: "id",
 };
 
 const postUpsertByPrimary: Query = {
@@ -375,13 +349,8 @@ const postUpsertByPrimary: Query = {
   writes: true,
   types: { "id": "bigint", "author_id": "bigint", "editor_id": "bigint", "title": "text", "status": "enum", "published_at": "timestamp", "featured": "tinyint" },
   plan: [
-    use("upsert.posts.PRIMARY", { "cols": list([use("name.posts.id"), use("name.posts.author_id"), use("name.posts.editor_id"), use("name.posts.title"), use("name.posts.status"), use("name.posts.published_at"), use("name.posts.featured")], ", "), "rows": use("values.row", { "0": list([param("id"), param("author_id"), param("editor_id"), param("title"), param("status"), param("published_at"), param("featured")], ", ") }), "sets": list([use("set.posts.author_id", { "0": use("excluded.posts.author_id") }), use("set.posts.editor_id", { "0": use("excluded.posts.editor_id") }), use("set.posts.title", { "0": use("excluded.posts.title") }), use("set.posts.status", { "0": use("excluded.posts.status") }), use("set.posts.published_at", { "0": use("excluded.posts.published_at") }), use("set.posts.featured", { "0": use("excluded.posts.featured") })], ", ") }),
+    use("upsert.posts.PRIMARY", { "cols": list([use("name.posts.id"), use("name.posts.author_id"), use("name.posts.editor_id"), use("name.posts.title"), use("name.posts.status"), use("name.posts.published_at"), use("name.posts.featured")], ", "), "returning": use("returning.post.full.flat"), "rows": use("values.row", { "0": list([param("id"), param("author_id"), param("editor_id"), param("title"), param("status"), param("published_at"), param("featured")], ", ") }), "sets": list([use("set.posts.author_id", { "0": use("excluded.posts.author_id") }), use("set.posts.editor_id", { "0": use("excluded.posts.editor_id") }), use("set.posts.title", { "0": use("excluded.posts.title") }), use("set.posts.status", { "0": use("excluded.posts.status") }), use("set.posts.published_at", { "0": use("excluded.posts.published_at") }), use("set.posts.featured", { "0": use("excluded.posts.featured") })], ", ") }),
   ],
-  reread: [
-    use("select.post.full.flat"),
-    use("clause.where", { "0": use("bool.and", { "0": use("op.is_null", { "0": use("col.posts.deleted_at") }), "1": use("op.eq", { "0": use("col.posts.id"), "1": param("id") }) }) }),
-  ],
-  generated: "id",
 };
 
 const postUpsertSetByPrimary: Query = {
@@ -391,13 +360,8 @@ const postUpsertSetByPrimary: Query = {
   writes: true,
   types: { "id": "bigint", "author_id": "bigint", "editor_id": "bigint", "title": "text", "status": "enum", "published_at": "timestamp", "featured": "tinyint", "set.author_id": "bigint", "set.editor_id": "bigint", "set.title": "text", "set.status": "enum", "set.published_at": "timestamp", "set.featured": "tinyint" },
   plan: [
-    use("upsert.posts.PRIMARY", { "cols": list([use("name.posts.id"), use("name.posts.author_id"), use("name.posts.editor_id"), use("name.posts.title"), use("name.posts.status"), use("name.posts.published_at"), use("name.posts.featured")], ", "), "rows": use("values.row", { "0": list([param("id"), param("author_id"), param("editor_id"), param("title"), param("status"), param("published_at"), param("featured")], ", ") }), "sets": list([use("set.posts.author_id", { "0": param("set.author_id") }), use("set.posts.editor_id", { "0": param("set.editor_id") }), use("set.posts.title", { "0": param("set.title") }), use("set.posts.status", { "0": param("set.status") }), use("set.posts.published_at", { "0": param("set.published_at") }), use("set.posts.featured", { "0": param("set.featured") }), use("set.posts.id", { "0": use("col.posts.id") })], ", ") }),
+    use("upsert.posts.PRIMARY", { "cols": list([use("name.posts.id"), use("name.posts.author_id"), use("name.posts.editor_id"), use("name.posts.title"), use("name.posts.status"), use("name.posts.published_at"), use("name.posts.featured")], ", "), "returning": use("returning.post.full.flat"), "rows": use("values.row", { "0": list([param("id"), param("author_id"), param("editor_id"), param("title"), param("status"), param("published_at"), param("featured")], ", ") }), "sets": list([use("set.posts.author_id", { "0": param("set.author_id") }), use("set.posts.editor_id", { "0": param("set.editor_id") }), use("set.posts.title", { "0": param("set.title") }), use("set.posts.status", { "0": param("set.status") }), use("set.posts.published_at", { "0": param("set.published_at") }), use("set.posts.featured", { "0": param("set.featured") }), use("set.posts.id", { "0": use("col.posts.id") })], ", ") }),
   ],
-  reread: [
-    use("select.post.full.flat"),
-    use("clause.where", { "0": use("bool.and", { "0": use("op.is_null", { "0": use("col.posts.deleted_at") }), "1": use("op.eq", { "0": use("col.posts.id"), "1": param("id") }) }) }),
-  ],
-  generated: "id",
 };
 
 const postPatch: Query = {
@@ -801,11 +765,7 @@ const profileInsert: Query = {
   writes: true,
   types: { "user_id": "bigint", "bio": "text", "birthday": "date" },
   plan: [
-    use("insert.profiles", { "cols": list([use("name.profiles.user_id"), use("name.profiles.bio"), use("name.profiles.birthday")], ", "), "rows": use("values.row", { "0": list([param("user_id"), param("bio"), param("birthday")], ", ") }) }),
-  ],
-  reread: [
-    use("select.profile.full.flat"),
-    use("clause.where", { "0": use("op.eq", { "0": use("col.profiles.user_id"), "1": param("user_id") }) }),
+    use("insert.profiles", { "cols": list([use("name.profiles.user_id"), use("name.profiles.bio"), use("name.profiles.birthday")], ", "), "returning": use("returning.profile.full.flat"), "rows": use("values.row", { "0": list([param("user_id"), param("bio"), param("birthday")], ", ") }) }),
   ],
 };
 
@@ -816,11 +776,7 @@ const profileInsertOrIgnoreByPrimary: Query = {
   writes: true,
   types: { "user_id": "bigint", "bio": "text", "birthday": "date" },
   plan: [
-    use("ignore.profiles.PRIMARY", { "cols": list([use("name.profiles.user_id"), use("name.profiles.bio"), use("name.profiles.birthday")], ", "), "rows": use("values.row", { "0": list([param("user_id"), param("bio"), param("birthday")], ", ") }) }),
-  ],
-  reread: [
-    use("select.profile.full.flat"),
-    use("clause.where", { "0": use("op.eq", { "0": use("col.profiles.user_id"), "1": param("user_id") }) }),
+    use("ignore.profiles.PRIMARY", { "cols": list([use("name.profiles.user_id"), use("name.profiles.bio"), use("name.profiles.birthday")], ", "), "returning": use("returning.profile.full.flat"), "rows": use("values.row", { "0": list([param("user_id"), param("bio"), param("birthday")], ", ") }) }),
   ],
 };
 
@@ -831,11 +787,7 @@ const profileUpsertByPrimary: Query = {
   writes: true,
   types: { "user_id": "bigint", "bio": "text", "birthday": "date" },
   plan: [
-    use("upsert.profiles.PRIMARY", { "cols": list([use("name.profiles.user_id"), use("name.profiles.bio"), use("name.profiles.birthday")], ", "), "rows": use("values.row", { "0": list([param("user_id"), param("bio"), param("birthday")], ", ") }), "sets": list([use("set.profiles.bio", { "0": use("excluded.profiles.bio") }), use("set.profiles.birthday", { "0": use("excluded.profiles.birthday") })], ", ") }),
-  ],
-  reread: [
-    use("select.profile.full.flat"),
-    use("clause.where", { "0": use("op.eq", { "0": use("col.profiles.user_id"), "1": param("user_id") }) }),
+    use("upsert.profiles.PRIMARY", { "cols": list([use("name.profiles.user_id"), use("name.profiles.bio"), use("name.profiles.birthday")], ", "), "returning": use("returning.profile.full.flat"), "rows": use("values.row", { "0": list([param("user_id"), param("bio"), param("birthday")], ", ") }), "sets": list([use("set.profiles.bio", { "0": use("excluded.profiles.bio") }), use("set.profiles.birthday", { "0": use("excluded.profiles.birthday") })], ", ") }),
   ],
 };
 
@@ -846,11 +798,7 @@ const profileUpsertSetByPrimary: Query = {
   writes: true,
   types: { "user_id": "bigint", "bio": "text", "birthday": "date", "set.bio": "text", "set.birthday": "date" },
   plan: [
-    use("upsert.profiles.PRIMARY", { "cols": list([use("name.profiles.user_id"), use("name.profiles.bio"), use("name.profiles.birthday")], ", "), "rows": use("values.row", { "0": list([param("user_id"), param("bio"), param("birthday")], ", ") }), "sets": list([use("set.profiles.bio", { "0": param("set.bio") }), use("set.profiles.birthday", { "0": param("set.birthday") }), use("set.profiles.user_id", { "0": use("col.profiles.user_id") })], ", ") }),
-  ],
-  reread: [
-    use("select.profile.full.flat"),
-    use("clause.where", { "0": use("op.eq", { "0": use("col.profiles.user_id"), "1": param("user_id") }) }),
+    use("upsert.profiles.PRIMARY", { "cols": list([use("name.profiles.user_id"), use("name.profiles.bio"), use("name.profiles.birthday")], ", "), "returning": use("returning.profile.full.flat"), "rows": use("values.row", { "0": list([param("user_id"), param("bio"), param("birthday")], ", ") }), "sets": list([use("set.profiles.bio", { "0": param("set.bio") }), use("set.profiles.birthday", { "0": param("set.birthday") }), use("set.profiles.user_id", { "0": use("col.profiles.user_id") })], ", ") }),
   ],
 };
 
@@ -1202,13 +1150,8 @@ const tagInsert: Query = {
   writes: true,
   types: { "id": "bigint", "name": "varchar" },
   plan: [
-    use("insert.tags", { "cols": list([use("name.tags.id"), use("name.tags.name")], ", "), "rows": use("values.row", { "0": list([param("id"), param("name")], ", ") }) }),
+    use("insert.tags", { "cols": list([use("name.tags.id"), use("name.tags.name")], ", "), "returning": use("returning.tag.full.flat"), "rows": use("values.row", { "0": list([param("id"), param("name")], ", ") }) }),
   ],
-  reread: [
-    use("select.tag.full.flat"),
-    use("clause.where", { "0": use("op.eq", { "0": use("col.tags.id"), "1": param("id") }) }),
-  ],
-  generated: "id",
 };
 
 const tagInsertOrIgnoreByName: Query = {
@@ -1218,13 +1161,8 @@ const tagInsertOrIgnoreByName: Query = {
   writes: true,
   types: { "id": "bigint", "name": "varchar" },
   plan: [
-    use("ignore.tags.tags_name_key", { "cols": list([use("name.tags.id"), use("name.tags.name")], ", "), "rows": use("values.row", { "0": list([param("id"), param("name")], ", ") }) }),
+    use("ignore.tags.tags_name_key", { "cols": list([use("name.tags.id"), use("name.tags.name")], ", "), "returning": use("returning.tag.full.flat"), "rows": use("values.row", { "0": list([param("id"), param("name")], ", ") }) }),
   ],
-  reread: [
-    use("select.tag.full.flat"),
-    use("clause.where", { "0": use("op.eq", { "0": use("col.tags.id"), "1": param("id") }) }),
-  ],
-  generated: "id",
 };
 
 const tagInsertOrIgnoreByPrimary: Query = {
@@ -1234,13 +1172,8 @@ const tagInsertOrIgnoreByPrimary: Query = {
   writes: true,
   types: { "id": "bigint", "name": "varchar" },
   plan: [
-    use("ignore.tags.PRIMARY", { "cols": list([use("name.tags.id"), use("name.tags.name")], ", "), "rows": use("values.row", { "0": list([param("id"), param("name")], ", ") }) }),
+    use("ignore.tags.PRIMARY", { "cols": list([use("name.tags.id"), use("name.tags.name")], ", "), "returning": use("returning.tag.full.flat"), "rows": use("values.row", { "0": list([param("id"), param("name")], ", ") }) }),
   ],
-  reread: [
-    use("select.tag.full.flat"),
-    use("clause.where", { "0": use("op.eq", { "0": use("col.tags.id"), "1": param("id") }) }),
-  ],
-  generated: "id",
 };
 
 const tagUpsertByName: Query = {
@@ -1250,11 +1183,7 @@ const tagUpsertByName: Query = {
   writes: true,
   types: { "id": "bigint", "name": "varchar" },
   plan: [
-    use("upsert.tags.tags_name_key", { "cols": list([use("name.tags.id"), use("name.tags.name")], ", "), "rows": use("values.row", { "0": list([param("id"), param("name")], ", ") }), "sets": list([use("set.tags.name", { "0": use("excluded.tags.name") })], ", ") }),
-  ],
-  reread: [
-    use("select.tag.full.flat"),
-    use("clause.where", { "0": use("op.eq", { "0": use("col.tags.name"), "1": param("name") }) }),
+    use("upsert.tags.tags_name_key", { "cols": list([use("name.tags.id"), use("name.tags.name")], ", "), "returning": use("returning.tag.full.flat"), "rows": use("values.row", { "0": list([param("id"), param("name")], ", ") }), "sets": list([use("set.tags.name", { "0": use("excluded.tags.name") })], ", ") }),
   ],
 };
 
@@ -1265,13 +1194,8 @@ const tagUpsertByPrimary: Query = {
   writes: true,
   types: { "id": "bigint", "name": "varchar" },
   plan: [
-    use("upsert.tags.PRIMARY", { "cols": list([use("name.tags.id"), use("name.tags.name")], ", "), "rows": use("values.row", { "0": list([param("id"), param("name")], ", ") }), "sets": list([use("set.tags.name", { "0": use("excluded.tags.name") })], ", ") }),
+    use("upsert.tags.PRIMARY", { "cols": list([use("name.tags.id"), use("name.tags.name")], ", "), "returning": use("returning.tag.full.flat"), "rows": use("values.row", { "0": list([param("id"), param("name")], ", ") }), "sets": list([use("set.tags.name", { "0": use("excluded.tags.name") })], ", ") }),
   ],
-  reread: [
-    use("select.tag.full.flat"),
-    use("clause.where", { "0": use("op.eq", { "0": use("col.tags.id"), "1": param("id") }) }),
-  ],
-  generated: "id",
 };
 
 const tagUpsertSetByName: Query = {
@@ -1281,11 +1205,7 @@ const tagUpsertSetByName: Query = {
   writes: true,
   types: { "id": "bigint", "name": "varchar", "set.name": "varchar" },
   plan: [
-    use("upsert.tags.tags_name_key", { "cols": list([use("name.tags.id"), use("name.tags.name")], ", "), "rows": use("values.row", { "0": list([param("id"), param("name")], ", ") }), "sets": list([use("set.tags.name", { "0": param("set.name") }), use("set.tags.id", { "0": use("col.tags.id") })], ", ") }),
-  ],
-  reread: [
-    use("select.tag.full.flat"),
-    use("clause.where", { "0": use("op.eq", { "0": use("col.tags.name"), "1": param("name") }) }),
+    use("upsert.tags.tags_name_key", { "cols": list([use("name.tags.id"), use("name.tags.name")], ", "), "returning": use("returning.tag.full.flat"), "rows": use("values.row", { "0": list([param("id"), param("name")], ", ") }), "sets": list([use("set.tags.name", { "0": param("set.name") }), use("set.tags.id", { "0": use("col.tags.id") })], ", ") }),
   ],
 };
 
@@ -1296,13 +1216,8 @@ const tagUpsertSetByPrimary: Query = {
   writes: true,
   types: { "id": "bigint", "name": "varchar", "set.name": "varchar" },
   plan: [
-    use("upsert.tags.PRIMARY", { "cols": list([use("name.tags.id"), use("name.tags.name")], ", "), "rows": use("values.row", { "0": list([param("id"), param("name")], ", ") }), "sets": list([use("set.tags.name", { "0": param("set.name") }), use("set.tags.id", { "0": use("col.tags.id") })], ", ") }),
+    use("upsert.tags.PRIMARY", { "cols": list([use("name.tags.id"), use("name.tags.name")], ", "), "returning": use("returning.tag.full.flat"), "rows": use("values.row", { "0": list([param("id"), param("name")], ", ") }), "sets": list([use("set.tags.name", { "0": param("set.name") }), use("set.tags.id", { "0": use("col.tags.id") })], ", ") }),
   ],
-  reread: [
-    use("select.tag.full.flat"),
-    use("clause.where", { "0": use("op.eq", { "0": use("col.tags.id"), "1": param("id") }) }),
-  ],
-  generated: "id",
 };
 
 const tagPatch: Query = {
@@ -1702,11 +1617,7 @@ const tenantInsert: Query = {
   writes: true,
   types: { "id": "char", "name": "text" },
   plan: [
-    use("insert.tenants", { "cols": list([use("name.tenants.id"), use("name.tenants.name")], ", "), "rows": use("values.row", { "0": list([param("id"), param("name")], ", ") }) }),
-  ],
-  reread: [
-    use("select.tenant.full.flat"),
-    use("clause.where", { "0": use("op.eq", { "0": use("col.tenants.id"), "1": param("id") }) }),
+    use("insert.tenants", { "cols": list([use("name.tenants.id"), use("name.tenants.name")], ", "), "returning": use("returning.tenant.full.flat"), "rows": use("values.row", { "0": list([param("id"), param("name")], ", ") }) }),
   ],
 };
 
@@ -1717,11 +1628,7 @@ const tenantInsertOrIgnoreByPrimary: Query = {
   writes: true,
   types: { "id": "char", "name": "text" },
   plan: [
-    use("ignore.tenants.PRIMARY", { "cols": list([use("name.tenants.id"), use("name.tenants.name")], ", "), "rows": use("values.row", { "0": list([param("id"), param("name")], ", ") }) }),
-  ],
-  reread: [
-    use("select.tenant.full.flat"),
-    use("clause.where", { "0": use("op.eq", { "0": use("col.tenants.id"), "1": param("id") }) }),
+    use("ignore.tenants.PRIMARY", { "cols": list([use("name.tenants.id"), use("name.tenants.name")], ", "), "returning": use("returning.tenant.full.flat"), "rows": use("values.row", { "0": list([param("id"), param("name")], ", ") }) }),
   ],
 };
 
@@ -1732,11 +1639,7 @@ const tenantUpsertByPrimary: Query = {
   writes: true,
   types: { "id": "char", "name": "text" },
   plan: [
-    use("upsert.tenants.PRIMARY", { "cols": list([use("name.tenants.id"), use("name.tenants.name")], ", "), "rows": use("values.row", { "0": list([param("id"), param("name")], ", ") }), "sets": list([use("set.tenants.name", { "0": use("excluded.tenants.name") })], ", ") }),
-  ],
-  reread: [
-    use("select.tenant.full.flat"),
-    use("clause.where", { "0": use("op.eq", { "0": use("col.tenants.id"), "1": param("id") }) }),
+    use("upsert.tenants.PRIMARY", { "cols": list([use("name.tenants.id"), use("name.tenants.name")], ", "), "returning": use("returning.tenant.full.flat"), "rows": use("values.row", { "0": list([param("id"), param("name")], ", ") }), "sets": list([use("set.tenants.name", { "0": use("excluded.tenants.name") })], ", ") }),
   ],
 };
 
@@ -1747,11 +1650,7 @@ const tenantUpsertSetByPrimary: Query = {
   writes: true,
   types: { "id": "char", "name": "text", "set.name": "text" },
   plan: [
-    use("upsert.tenants.PRIMARY", { "cols": list([use("name.tenants.id"), use("name.tenants.name")], ", "), "rows": use("values.row", { "0": list([param("id"), param("name")], ", ") }), "sets": list([use("set.tenants.name", { "0": param("set.name") }), use("set.tenants.id", { "0": use("col.tenants.id") })], ", ") }),
-  ],
-  reread: [
-    use("select.tenant.full.flat"),
-    use("clause.where", { "0": use("op.eq", { "0": use("col.tenants.id"), "1": param("id") }) }),
+    use("upsert.tenants.PRIMARY", { "cols": list([use("name.tenants.id"), use("name.tenants.name")], ", "), "returning": use("returning.tenant.full.flat"), "rows": use("values.row", { "0": list([param("id"), param("name")], ", ") }), "sets": list([use("set.tenants.name", { "0": param("set.name") }), use("set.tenants.id", { "0": use("col.tenants.id") })], ", ") }),
   ],
 };
 
@@ -1849,7 +1748,10 @@ export class TenantsWrites extends TenantsReads implements TenantsStore {
   /** insert runs tenant.insert (§20.1). */
   async insert(d: TenantDraft, ...as: Assignment<TenantsTable>[]): Promise<TenantFull> {
     throwIfIssues(validateTenantDraft(d));
-    const args: Args = { "id": d.id, "name": d.name };
+    const args: Args = { "name": d.name };
+    if (d.id !== undefined) {
+      args["id"] = d.id;
+    }
     assign(tenantInsert, "tenant.draft.flat", args, as);
     return oneOf(this.w, statementOf(tenantInsert, fragments, args), decodeTenantFull);
   }
@@ -1861,7 +1763,10 @@ export class TenantsWrites extends TenantsReads implements TenantsStore {
     }
     const rows: Args[] = [];
     for (const d of ds) {
-      const args: Args = { "id": d.id, "name": d.name };
+      const args: Args = { "name": d.name };
+      if (d.id !== undefined) {
+        args["id"] = d.id;
+      }
       assign(tenantInsert, "tenant.draft.flat", args, as);
       rows.push(args);
     }
@@ -1871,7 +1776,10 @@ export class TenantsWrites extends TenantsReads implements TenantsStore {
   /** insertOrIgnore runs tenant.insert_or_ignore.by_primary (§20.1). */
   async insertOrIgnore(d: TenantDraft, ...as: Assignment<TenantsTable>[]): Promise<TenantFull | undefined> {
     throwIfIssues(validateTenantDraft(d));
-    const args: Args = { "id": d.id, "name": d.name };
+    const args: Args = { "name": d.name };
+    if (d.id !== undefined) {
+      args["id"] = d.id;
+    }
     assign(tenantInsertOrIgnoreByPrimary, "tenant.draft.flat", args, as);
     return optionalOf(this.w, statementOf(tenantInsertOrIgnoreByPrimary, fragments, args), decodeTenantFull);
   }
@@ -1879,7 +1787,10 @@ export class TenantsWrites extends TenantsReads implements TenantsStore {
   /** upsert runs tenant.upsert.by_primary (§20.1). */
   async upsert(d: TenantDraft, ...as: Assignment<TenantsTable>[]): Promise<TenantFull> {
     throwIfIssues(validateTenantDraft(d));
-    const args: Args = { "id": d.id, "name": d.name };
+    const args: Args = { "name": d.name };
+    if (d.id !== undefined) {
+      args["id"] = d.id;
+    }
     assign(tenantUpsertByPrimary, "tenant.draft.flat", args, as);
     return oneOf(this.w, statementOf(tenantUpsertByPrimary, fragments, args), decodeTenantFull);
   }
@@ -1888,7 +1799,10 @@ export class TenantsWrites extends TenantsReads implements TenantsStore {
   async upsertSet(d: TenantDraft, p: TenantPartial, ...as: Update<TenantsTable>[]): Promise<TenantFull> {
     throwIfIssues(validateTenantDraft(d));
     throwIfIssues(validateTenantPartial(p));
-    const args: Args = { "id": d.id, "name": d.name };
+    const args: Args = { "name": d.name };
+    if (d.id !== undefined) {
+      args["id"] = d.id;
+    }
     if (p.name !== undefined) {
       args["set.name"] = p.name;
     }
@@ -2021,13 +1935,8 @@ const userInsert: Query = {
   sensitive: { "password_hash": true },
   types: { "id": "bigint", "email": "varchar", "display_name": "varchar", "password_hash": "text", "created_at": "timestamp", "updated_at": "timestamp", "version": "int", "scope.tenant_id": "char" },
   plan: [
-    use("insert.users", { "cols": list([use("name.users.id"), use("name.users.email"), use("name.users.display_name"), use("name.users.password_hash"), use("name.users.created_at"), use("name.users.updated_at"), use("name.users.version"), use("name.users.tenant_id")], ", "), "rows": use("values.row", { "0": list([param("id"), param("email"), param("display_name"), param("password_hash"), param("created_at"), param("updated_at"), param("version"), param("scope.tenant_id")], ", ") }) }),
+    use("insert.users", { "cols": list([use("name.users.id"), use("name.users.email"), use("name.users.display_name"), use("name.users.password_hash"), use("name.users.created_at"), use("name.users.updated_at"), use("name.users.version"), use("name.users.tenant_id")], ", "), "returning": use("returning.user.full.flat"), "rows": use("values.row", { "0": list([param("id"), param("email"), param("display_name"), param("password_hash"), param("created_at"), param("updated_at"), param("version"), param("scope.tenant_id")], ", ") }) }),
   ],
-  reread: [
-    use("select.user.full.flat"),
-    use("clause.where", { "0": use("bool.and", { "0": use("op.eq", { "0": use("col.users.tenant_id"), "1": param("scope.tenant_id") }), "1": use("op.eq", { "0": use("col.users.id"), "1": param("id") }) }) }),
-  ],
-  generated: "id",
 };
 
 const userInsertEmailInvite: Query = {
@@ -2038,13 +1947,8 @@ const userInsertEmailInvite: Query = {
   sensitive: { "password_hash": true },
   types: { "password_hash": "text", "email": "varchar", "scope.tenant_id": "char" },
   plan: [
-    use("insert.users", { "cols": list([use("name.users.password_hash"), use("name.users.tenant_id"), use("name.users.email")], ", "), "rows": use("values.row", { "0": list([param("password_hash"), param("scope.tenant_id"), param("email")], ", ") }) }),
+    use("insert.users", { "cols": list([use("name.users.password_hash"), use("name.users.tenant_id"), use("name.users.email")], ", "), "returning": use("returning.user.full.flat"), "rows": use("values.row", { "0": list([param("password_hash"), param("scope.tenant_id"), param("email")], ", ") }) }),
   ],
-  reread: [
-    use("select.user.full.flat"),
-    use("clause.where", { "0": use("bool.and", { "0": use("op.eq", { "0": use("col.users.tenant_id"), "1": param("scope.tenant_id") }), "1": use("op.eq", { "0": use("col.users.id"), "1": param("id") }) }) }),
-  ],
-  generated: "id",
 };
 
 const userInsertQuickInvite: Query = {
@@ -2055,13 +1959,8 @@ const userInsertQuickInvite: Query = {
   sensitive: { "password_hash": true },
   types: { "email": "varchar", "password_hash": "text", "scope.tenant_id": "char" },
   plan: [
-    use("insert.users", { "cols": list([use("name.users.email"), use("name.users.tenant_id"), use("name.users.password_hash")], ", "), "rows": use("values.row", { "0": list([param("email"), param("scope.tenant_id"), param("password_hash")], ", ") }) }),
+    use("insert.users", { "cols": list([use("name.users.email"), use("name.users.tenant_id"), use("name.users.password_hash")], ", "), "returning": use("returning.user.full.flat"), "rows": use("values.row", { "0": list([param("email"), param("scope.tenant_id"), param("password_hash")], ", ") }) }),
   ],
-  reread: [
-    use("select.user.full.flat"),
-    use("clause.where", { "0": use("bool.and", { "0": use("op.eq", { "0": use("col.users.tenant_id"), "1": param("scope.tenant_id") }), "1": use("op.eq", { "0": use("col.users.id"), "1": param("id") }) }) }),
-  ],
-  generated: "id",
 };
 
 const userInsertSignup: Query = {
@@ -2072,13 +1971,8 @@ const userInsertSignup: Query = {
   sensitive: { "password_hash": true },
   types: { "email": "varchar", "password_hash": "text", "scope.tenant_id": "char" },
   plan: [
-    use("insert.users", { "cols": list([use("name.users.email"), use("name.users.password_hash"), use("name.users.tenant_id")], ", "), "rows": use("values.row", { "0": list([param("email"), param("password_hash"), param("scope.tenant_id")], ", ") }) }),
+    use("insert.users", { "cols": list([use("name.users.email"), use("name.users.password_hash"), use("name.users.tenant_id")], ", "), "returning": use("returning.user.full.flat"), "rows": use("values.row", { "0": list([param("email"), param("password_hash"), param("scope.tenant_id")], ", ") }) }),
   ],
-  reread: [
-    use("select.user.full.flat"),
-    use("clause.where", { "0": use("bool.and", { "0": use("op.eq", { "0": use("col.users.tenant_id"), "1": param("scope.tenant_id") }), "1": use("op.eq", { "0": use("col.users.id"), "1": param("id") }) }) }),
-  ],
-  generated: "id",
 };
 
 const userInsertOrIgnoreByPrimary: Query = {
@@ -2089,13 +1983,8 @@ const userInsertOrIgnoreByPrimary: Query = {
   sensitive: { "password_hash": true },
   types: { "id": "bigint", "email": "varchar", "display_name": "varchar", "password_hash": "text", "created_at": "timestamp", "updated_at": "timestamp", "version": "int", "scope.tenant_id": "char" },
   plan: [
-    use("ignore.users.PRIMARY", { "cols": list([use("name.users.id"), use("name.users.email"), use("name.users.display_name"), use("name.users.password_hash"), use("name.users.created_at"), use("name.users.updated_at"), use("name.users.version"), use("name.users.tenant_id")], ", "), "rows": use("values.row", { "0": list([param("id"), param("email"), param("display_name"), param("password_hash"), param("created_at"), param("updated_at"), param("version"), param("scope.tenant_id")], ", ") }) }),
+    use("ignore.users.PRIMARY", { "cols": list([use("name.users.id"), use("name.users.email"), use("name.users.display_name"), use("name.users.password_hash"), use("name.users.created_at"), use("name.users.updated_at"), use("name.users.version"), use("name.users.tenant_id")], ", "), "returning": use("returning.user.full.flat"), "rows": use("values.row", { "0": list([param("id"), param("email"), param("display_name"), param("password_hash"), param("created_at"), param("updated_at"), param("version"), param("scope.tenant_id")], ", ") }) }),
   ],
-  reread: [
-    use("select.user.full.flat"),
-    use("clause.where", { "0": use("bool.and", { "0": use("op.eq", { "0": use("col.users.tenant_id"), "1": param("scope.tenant_id") }), "1": use("op.eq", { "0": use("col.users.id"), "1": param("id") }) }) }),
-  ],
-  generated: "id",
 };
 
 const userInsertOrIgnoreByTenantIdAndEmail: Query = {
@@ -2106,13 +1995,8 @@ const userInsertOrIgnoreByTenantIdAndEmail: Query = {
   sensitive: { "password_hash": true },
   types: { "id": "bigint", "email": "varchar", "display_name": "varchar", "password_hash": "text", "created_at": "timestamp", "updated_at": "timestamp", "version": "int", "scope.tenant_id": "char" },
   plan: [
-    use("ignore.users.users_tenant_email_key", { "cols": list([use("name.users.id"), use("name.users.email"), use("name.users.display_name"), use("name.users.password_hash"), use("name.users.created_at"), use("name.users.updated_at"), use("name.users.version"), use("name.users.tenant_id")], ", "), "rows": use("values.row", { "0": list([param("id"), param("email"), param("display_name"), param("password_hash"), param("created_at"), param("updated_at"), param("version"), param("scope.tenant_id")], ", ") }) }),
+    use("ignore.users.users_tenant_email_key", { "cols": list([use("name.users.id"), use("name.users.email"), use("name.users.display_name"), use("name.users.password_hash"), use("name.users.created_at"), use("name.users.updated_at"), use("name.users.version"), use("name.users.tenant_id")], ", "), "returning": use("returning.user.full.flat"), "rows": use("values.row", { "0": list([param("id"), param("email"), param("display_name"), param("password_hash"), param("created_at"), param("updated_at"), param("version"), param("scope.tenant_id")], ", ") }) }),
   ],
-  reread: [
-    use("select.user.full.flat"),
-    use("clause.where", { "0": use("bool.and", { "0": use("op.eq", { "0": use("col.users.tenant_id"), "1": param("scope.tenant_id") }), "1": use("op.eq", { "0": use("col.users.id"), "1": param("id") }) }) }),
-  ],
-  generated: "id",
 };
 
 const userUpsertByPrimary: Query = {
@@ -2123,13 +2007,8 @@ const userUpsertByPrimary: Query = {
   sensitive: { "password_hash": true },
   types: { "id": "bigint", "email": "varchar", "display_name": "varchar", "password_hash": "text", "created_at": "timestamp", "updated_at": "timestamp", "version": "int", "scope.tenant_id": "char" },
   plan: [
-    use("upsert.users.PRIMARY", { "cols": list([use("name.users.id"), use("name.users.email"), use("name.users.display_name"), use("name.users.password_hash"), use("name.users.created_at"), use("name.users.updated_at"), use("name.users.version"), use("name.users.tenant_id")], ", "), "rows": use("values.row", { "0": list([param("id"), param("email"), param("display_name"), param("password_hash"), param("created_at"), param("updated_at"), param("version"), param("scope.tenant_id")], ", ") }), "sets": list([use("set.users.email", { "0": use("excluded.users.email") }), use("set.users.display_name", { "0": use("excluded.users.display_name") }), use("set.users.password_hash", { "0": use("excluded.users.password_hash") }), use("set.users.version", { "0": use("op.add", { "0": use("col.users.version"), "1": use("value.one") }) })], ", ") }),
+    use("upsert.users.PRIMARY", { "cols": list([use("name.users.id"), use("name.users.email"), use("name.users.display_name"), use("name.users.password_hash"), use("name.users.created_at"), use("name.users.updated_at"), use("name.users.version"), use("name.users.tenant_id")], ", "), "returning": use("returning.user.full.flat"), "rows": use("values.row", { "0": list([param("id"), param("email"), param("display_name"), param("password_hash"), param("created_at"), param("updated_at"), param("version"), param("scope.tenant_id")], ", ") }), "sets": list([use("set.users.email", { "0": use("excluded.users.email") }), use("set.users.display_name", { "0": use("excluded.users.display_name") }), use("set.users.password_hash", { "0": use("excluded.users.password_hash") }), use("set.users.version", { "0": use("op.add", { "0": use("col.users.version"), "1": use("value.one") }) })], ", ") }),
   ],
-  reread: [
-    use("select.user.full.flat"),
-    use("clause.where", { "0": use("bool.and", { "0": use("op.eq", { "0": use("col.users.tenant_id"), "1": param("scope.tenant_id") }), "1": use("op.eq", { "0": use("col.users.id"), "1": param("id") }) }) }),
-  ],
-  generated: "id",
 };
 
 const userUpsertByTenantIdAndEmail: Query = {
@@ -2140,11 +2019,7 @@ const userUpsertByTenantIdAndEmail: Query = {
   sensitive: { "password_hash": true },
   types: { "id": "bigint", "email": "varchar", "display_name": "varchar", "password_hash": "text", "created_at": "timestamp", "updated_at": "timestamp", "version": "int", "scope.tenant_id": "char" },
   plan: [
-    use("upsert.users.users_tenant_email_key", { "cols": list([use("name.users.id"), use("name.users.email"), use("name.users.display_name"), use("name.users.password_hash"), use("name.users.created_at"), use("name.users.updated_at"), use("name.users.version"), use("name.users.tenant_id")], ", "), "rows": use("values.row", { "0": list([param("id"), param("email"), param("display_name"), param("password_hash"), param("created_at"), param("updated_at"), param("version"), param("scope.tenant_id")], ", ") }), "sets": list([use("set.users.display_name", { "0": use("excluded.users.display_name") }), use("set.users.password_hash", { "0": use("excluded.users.password_hash") }), use("set.users.version", { "0": use("op.add", { "0": use("col.users.version"), "1": use("value.one") }) })], ", ") }),
-  ],
-  reread: [
-    use("select.user.full.flat"),
-    use("clause.where", { "0": use("bool.and", { "0": use("op.eq", { "0": use("col.users.tenant_id"), "1": param("scope.tenant_id") }), "1": use("op.eq", { "0": use("col.users.email"), "1": param("email") }) }) }),
+    use("upsert.users.users_tenant_email_key", { "cols": list([use("name.users.id"), use("name.users.email"), use("name.users.display_name"), use("name.users.password_hash"), use("name.users.created_at"), use("name.users.updated_at"), use("name.users.version"), use("name.users.tenant_id")], ", "), "returning": use("returning.user.full.flat"), "rows": use("values.row", { "0": list([param("id"), param("email"), param("display_name"), param("password_hash"), param("created_at"), param("updated_at"), param("version"), param("scope.tenant_id")], ", ") }), "sets": list([use("set.users.display_name", { "0": use("excluded.users.display_name") }), use("set.users.password_hash", { "0": use("excluded.users.password_hash") }), use("set.users.version", { "0": use("op.add", { "0": use("col.users.version"), "1": use("value.one") }) })], ", ") }),
   ],
 };
 
@@ -2156,13 +2031,8 @@ const userUpsertSetByPrimary: Query = {
   sensitive: { "password_hash": true, "set.password_hash": true },
   types: { "id": "bigint", "email": "varchar", "display_name": "varchar", "password_hash": "text", "created_at": "timestamp", "updated_at": "timestamp", "version": "int", "set.email": "varchar", "set.display_name": "varchar", "set.password_hash": "text", "scope.tenant_id": "char" },
   plan: [
-    use("upsert.users.PRIMARY", { "cols": list([use("name.users.id"), use("name.users.email"), use("name.users.display_name"), use("name.users.password_hash"), use("name.users.created_at"), use("name.users.updated_at"), use("name.users.version"), use("name.users.tenant_id")], ", "), "rows": use("values.row", { "0": list([param("id"), param("email"), param("display_name"), param("password_hash"), param("created_at"), param("updated_at"), param("version"), param("scope.tenant_id")], ", ") }), "sets": list([use("set.users.email", { "0": param("set.email") }), use("set.users.display_name", { "0": param("set.display_name") }), use("set.users.password_hash", { "0": param("set.password_hash") }), use("set.users.version", { "0": use("op.add", { "0": use("col.users.version"), "1": use("value.one") }) })], ", ") }),
+    use("upsert.users.PRIMARY", { "cols": list([use("name.users.id"), use("name.users.email"), use("name.users.display_name"), use("name.users.password_hash"), use("name.users.created_at"), use("name.users.updated_at"), use("name.users.version"), use("name.users.tenant_id")], ", "), "returning": use("returning.user.full.flat"), "rows": use("values.row", { "0": list([param("id"), param("email"), param("display_name"), param("password_hash"), param("created_at"), param("updated_at"), param("version"), param("scope.tenant_id")], ", ") }), "sets": list([use("set.users.email", { "0": param("set.email") }), use("set.users.display_name", { "0": param("set.display_name") }), use("set.users.password_hash", { "0": param("set.password_hash") }), use("set.users.version", { "0": use("op.add", { "0": use("col.users.version"), "1": use("value.one") }) })], ", ") }),
   ],
-  reread: [
-    use("select.user.full.flat"),
-    use("clause.where", { "0": use("bool.and", { "0": use("op.eq", { "0": use("col.users.tenant_id"), "1": param("scope.tenant_id") }), "1": use("op.eq", { "0": use("col.users.id"), "1": param("id") }) }) }),
-  ],
-  generated: "id",
 };
 
 const userUpsertSetByTenantIdAndEmail: Query = {
@@ -2173,11 +2043,7 @@ const userUpsertSetByTenantIdAndEmail: Query = {
   sensitive: { "password_hash": true, "set.password_hash": true },
   types: { "id": "bigint", "email": "varchar", "display_name": "varchar", "password_hash": "text", "created_at": "timestamp", "updated_at": "timestamp", "version": "int", "set.email": "varchar", "set.display_name": "varchar", "set.password_hash": "text", "scope.tenant_id": "char" },
   plan: [
-    use("upsert.users.users_tenant_email_key", { "cols": list([use("name.users.id"), use("name.users.email"), use("name.users.display_name"), use("name.users.password_hash"), use("name.users.created_at"), use("name.users.updated_at"), use("name.users.version"), use("name.users.tenant_id")], ", "), "rows": use("values.row", { "0": list([param("id"), param("email"), param("display_name"), param("password_hash"), param("created_at"), param("updated_at"), param("version"), param("scope.tenant_id")], ", ") }), "sets": list([use("set.users.email", { "0": param("set.email") }), use("set.users.display_name", { "0": param("set.display_name") }), use("set.users.password_hash", { "0": param("set.password_hash") }), use("set.users.version", { "0": use("op.add", { "0": use("col.users.version"), "1": use("value.one") }) })], ", ") }),
-  ],
-  reread: [
-    use("select.user.full.flat"),
-    use("clause.where", { "0": use("bool.and", { "0": use("op.eq", { "0": use("col.users.tenant_id"), "1": param("scope.tenant_id") }), "1": use("op.eq", { "0": use("col.users.email"), "1": param("email") }) }) }),
+    use("upsert.users.users_tenant_email_key", { "cols": list([use("name.users.id"), use("name.users.email"), use("name.users.display_name"), use("name.users.password_hash"), use("name.users.created_at"), use("name.users.updated_at"), use("name.users.version"), use("name.users.tenant_id")], ", "), "returning": use("returning.user.full.flat"), "rows": use("values.row", { "0": list([param("id"), param("email"), param("display_name"), param("password_hash"), param("created_at"), param("updated_at"), param("version"), param("scope.tenant_id")], ", ") }), "sets": list([use("set.users.email", { "0": param("set.email") }), use("set.users.display_name", { "0": param("set.display_name") }), use("set.users.password_hash", { "0": param("set.password_hash") }), use("set.users.version", { "0": use("op.add", { "0": use("col.users.version"), "1": use("value.one") }) })], ", ") }),
   ],
 };
 

@@ -465,6 +465,30 @@ func TestPlanReadBack(t *testing.T) {
 	}
 }
 
+// On a dialect that returns an insert's rows only, as MariaDB does,
+// inserts and upserts return their row through the returning clause, and
+// a patch reads its row back by key (§20.1).
+func TestPlanReturningOnInsert(t *testing.T) {
+	b := shop(t)
+	b.Capabilities = &irv1.CapabilityProfile{ReturnedRows: irv1.ReturnedRows_RETURNED_ROWS_CLAUSE_ON_INSERT}
+	qs := planned(b)
+	for _, name := range []string{"user.insert", "tenant.insert", "user.insert_or_ignore.by_primary", "tenant.insert_or_ignore.by_primary",
+		"user.upsert.by_tenant_id_and_email", "user.upsert_set.by_tenant_id_and_email", "post.upsert.by_posts_one_published_slug"} {
+		q := qs[name]
+		if q == nil || q.GetReread() != nil || !strings.Contains(describe(q.GetPlan().GetParts()), "returning=returning.") {
+			t.Errorf("%s: %s, reread %v", name, describe(q.GetPlan().GetParts()), q.GetReread())
+		}
+	}
+	q := qs["user.patch"]
+	scope := "op.eq(0=col.users.tenant_id, 1=$scope.tenant_id)"
+	if got := describe(q.GetReread().GetPlan().GetParts()); got != "select.user.full.flat + clause.where(0=bool.and(0="+scope+", 1=op.eq(0=col.users.id, 1=$key.id)))" {
+		t.Errorf("user.patch reread %s", got)
+	}
+	if strings.Contains(describe(q.GetPlan().GetParts()), "returning") {
+		t.Errorf("user.patch returns: %s", describe(q.GetPlan().GetParts()))
+	}
+}
+
 // An upsert or insert-or-ignore whose template has a {news} hole, as a
 // MERGE does, gets the new row's value of each column it writes there.
 func TestPlanNews(t *testing.T) {

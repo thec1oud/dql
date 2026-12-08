@@ -10,7 +10,7 @@ import { type UserFull, type UsersTable, decodeUserFull } from "./user.dql.ts";
 
 /** TenantDraft is the shape tenant.draft.flat of shop.tenants. */
 export interface TenantDraft {
-  id: Uuid;
+  id?: Uuid;
   name: string;
 }
 
@@ -183,10 +183,11 @@ export const TenantDraft = {
 export const TenantDraftNested = {
   /** flat returns n's own fields, without its relations (§14.4, §14.9). */
   flat(n: TenantDraftNested): TenantDraft {
-    return {
-      id: n.id,
+    const d: TenantDraft = {
       name: n.name,
     };
+    if (n.id !== undefined) d.id = n.id;
+    return d;
   },
   /** nests returns n's relations, without its own fields (§14.4, §14.9). */
   nests(n: TenantDraftNested): TenantDraftNests {

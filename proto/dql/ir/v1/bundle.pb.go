@@ -90,6 +90,11 @@ const (
 	// last insert ID; a key column filled by any other default must be set by
 	// the Draft (decided 2026-11-26).
 	ReturnedRows_RETURNED_ROWS_REREAD ReturnedRows = 2
+	// An INSERT's clause returns them, RETURNING, as with CLAUSE, and an
+	// UPDATE's are re-read as with REREAD: MariaDB before 13.0 has RETURNING
+	// on INSERT and DELETE only. The fragment table has a returning fragment
+	// for each Full.
+	ReturnedRows_RETURNED_ROWS_CLAUSE_ON_INSERT ReturnedRows = 3
 )
 
 // Enum value maps for ReturnedRows.
@@ -98,11 +103,13 @@ var (
 		0: "RETURNED_ROWS_UNSPECIFIED",
 		1: "RETURNED_ROWS_CLAUSE",
 		2: "RETURNED_ROWS_REREAD",
+		3: "RETURNED_ROWS_CLAUSE_ON_INSERT",
 	}
 	ReturnedRows_value = map[string]int32{
-		"RETURNED_ROWS_UNSPECIFIED": 0,
-		"RETURNED_ROWS_CLAUSE":      1,
-		"RETURNED_ROWS_REREAD":      2,
+		"RETURNED_ROWS_UNSPECIFIED":      0,
+		"RETURNED_ROWS_CLAUSE":           1,
+		"RETURNED_ROWS_REREAD":           2,
+		"RETURNED_ROWS_CLAUSE_ON_INSERT": 3,
 	}
 )
 
@@ -1199,11 +1206,12 @@ const file_dql_ir_v1_bundle_proto_rawDesc = "" +
 	"\x10DIALECT_POSTGRES\x10\x01\x12\x11\n" +
 	"\rDIALECT_MYSQL\x10\x02\x12\x12\n" +
 	"\x0eDIALECT_SQLITE\x10\x03\x12\x15\n" +
-	"\x11DIALECT_SQLSERVER\x10\x04*a\n" +
+	"\x11DIALECT_SQLSERVER\x10\x04*\x85\x01\n" +
 	"\fReturnedRows\x12\x1d\n" +
 	"\x19RETURNED_ROWS_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14RETURNED_ROWS_CLAUSE\x10\x01\x12\x18\n" +
-	"\x14RETURNED_ROWS_REREAD\x10\x02*\x83\x01\n" +
+	"\x14RETURNED_ROWS_REREAD\x10\x02\x12\"\n" +
+	"\x1eRETURNED_ROWS_CLAUSE_ON_INSERT\x10\x03*\x83\x01\n" +
 	"\rStatementMode\x12\x1e\n" +
 	"\x1aSTATEMENT_MODE_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16STATEMENT_MODE_PREPARE\x10\x01\x12\x1b\n" +

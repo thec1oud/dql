@@ -67,6 +67,9 @@ func (*Plugin) Invoke(_ context.Context, in *irv1.Invoke) (*irv1.InvokeResult, e
 		// reads at any staleness, and the rest go to the primary.
 		p.ConsistencyLevels = p.ConsistencyLevels[:2]
 		p.Replication = nil
+		// MariaDB returns an insert's rows through RETURNING, and
+		// re-reads an update's: UPDATE ... RETURNING needs 13.0.
+		p.ReturnedRows = irv1.ReturnedRows_RETURNED_ROWS_CLAUSE_ON_INSERT
 	}
 	p.Violations = Violations(in.GetBundle().GetCatalogs())
 	return &irv1.InvokeResult{Bundle: &irv1.Bundle{Capabilities: p, Queries: &irv1.QueryLayer{Fragments: Fragments(in.GetBundle(), p, flavor)}}}, nil
@@ -111,7 +114,8 @@ func flavorOf(cats []*irv1.Catalog) (Flavor, error) {
 // 65,535 parameters (§25.2). Replicas serve reads at any staleness, within
 // a bound, and after a session's writes, by MySQL's GTIDs; Invoke leaves
 // MariaDB only the first. A
-// write's rows come back by re-reading them (§20.1). go-sql-driver/mysql
+// write's rows come back by re-reading them (§20.1); Invoke gives MariaDB
+// RETURNING on inserts. go-sql-driver/mysql
 // prepares statements on the server, or interpolates values client-side
 // in its simple mode (§26.4).
 func Profile() *irv1.CapabilityProfile {

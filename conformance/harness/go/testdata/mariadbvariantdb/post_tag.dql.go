@@ -515,11 +515,7 @@ var (
 		Writes:  true,
 		Types:   map[string]string{"post_id": "bigint", "tag_id": "bigint"},
 		Plan: []dql.Node{
-			dql.Use{Fragment: "insert.post_tags", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.post_tags.post_id"}, dql.Use{Fragment: "name.post_tags.tag_id"}}, Separator: ", "}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("post_id"), dql.Param("tag_id")}, Separator: ", "}}}}},
-		},
-		Reread: []dql.Node{
-			dql.Use{Fragment: "select.post_tag.full.flat"},
-			dql.Use{Fragment: "clause.where", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "bool.and", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.post_tags.post_id"}, "1": dql.Param("post_id")}}, "1": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.post_tags.tag_id"}, "1": dql.Param("tag_id")}}}}}},
+			dql.Use{Fragment: "insert.post_tags", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.post_tags.post_id"}, dql.Use{Fragment: "name.post_tags.tag_id"}}, Separator: ", "}, "returning": dql.Use{Fragment: "returning.post_tag.full.flat"}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("post_id"), dql.Param("tag_id")}, Separator: ", "}}}}},
 		},
 	}
 	postTagInsertOrIgnoreByPrimary = &dql.Query{
@@ -529,11 +525,7 @@ var (
 		Writes:  true,
 		Types:   map[string]string{"post_id": "bigint", "tag_id": "bigint"},
 		Plan: []dql.Node{
-			dql.Use{Fragment: "ignore.post_tags.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.post_tags.post_id"}, dql.Use{Fragment: "name.post_tags.tag_id"}}, Separator: ", "}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("post_id"), dql.Param("tag_id")}, Separator: ", "}}}}},
-		},
-		Reread: []dql.Node{
-			dql.Use{Fragment: "select.post_tag.full.flat"},
-			dql.Use{Fragment: "clause.where", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "bool.and", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.post_tags.post_id"}, "1": dql.Param("post_id")}}, "1": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.post_tags.tag_id"}, "1": dql.Param("tag_id")}}}}}},
+			dql.Use{Fragment: "ignore.post_tags.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.post_tags.post_id"}, dql.Use{Fragment: "name.post_tags.tag_id"}}, Separator: ", "}, "returning": dql.Use{Fragment: "returning.post_tag.full.flat"}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("post_id"), dql.Param("tag_id")}, Separator: ", "}}}}},
 		},
 	}
 	postTagUpsertByPrimary = &dql.Query{
@@ -543,11 +535,7 @@ var (
 		Writes:  true,
 		Types:   map[string]string{"post_id": "bigint", "tag_id": "bigint"},
 		Plan: []dql.Node{
-			dql.Use{Fragment: "upsert.post_tags.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.post_tags.post_id"}, dql.Use{Fragment: "name.post_tags.tag_id"}}, Separator: ", "}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("post_id"), dql.Param("tag_id")}, Separator: ", "}}}, "sets": dql.List{Items: []dql.Node{dql.Use{Fragment: "set.post_tags.post_id", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "excluded.post_tags.post_id"}}}}, Separator: ", "}}},
-		},
-		Reread: []dql.Node{
-			dql.Use{Fragment: "select.post_tag.full.flat"},
-			dql.Use{Fragment: "clause.where", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "bool.and", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.post_tags.post_id"}, "1": dql.Param("post_id")}}, "1": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.post_tags.tag_id"}, "1": dql.Param("tag_id")}}}}}},
+			dql.Use{Fragment: "upsert.post_tags.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.post_tags.post_id"}, dql.Use{Fragment: "name.post_tags.tag_id"}}, Separator: ", "}, "returning": dql.Use{Fragment: "returning.post_tag.full.flat"}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("post_id"), dql.Param("tag_id")}, Separator: ", "}}}, "sets": dql.List{Items: []dql.Node{dql.Use{Fragment: "set.post_tags.post_id", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "excluded.post_tags.post_id"}}}}, Separator: ", "}}},
 		},
 	}
 	postTagUpsertSetByPrimary = &dql.Query{
@@ -557,11 +545,7 @@ var (
 		Writes:  true,
 		Types:   map[string]string{"post_id": "bigint", "tag_id": "bigint"},
 		Plan: []dql.Node{
-			dql.Use{Fragment: "upsert.post_tags.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.post_tags.post_id"}, dql.Use{Fragment: "name.post_tags.tag_id"}}, Separator: ", "}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("post_id"), dql.Param("tag_id")}, Separator: ", "}}}, "sets": dql.List{Items: []dql.Node{dql.Use{Fragment: "set.post_tags.post_id", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.post_tags.post_id"}}}}, Separator: ", "}}},
-		},
-		Reread: []dql.Node{
-			dql.Use{Fragment: "select.post_tag.full.flat"},
-			dql.Use{Fragment: "clause.where", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "bool.and", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.post_tags.post_id"}, "1": dql.Param("post_id")}}, "1": dql.Use{Fragment: "op.eq", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.post_tags.tag_id"}, "1": dql.Param("tag_id")}}}}}},
+			dql.Use{Fragment: "upsert.post_tags.PRIMARY", Holes: map[string]dql.Node{"cols": dql.List{Items: []dql.Node{dql.Use{Fragment: "name.post_tags.post_id"}, dql.Use{Fragment: "name.post_tags.tag_id"}}, Separator: ", "}, "returning": dql.Use{Fragment: "returning.post_tag.full.flat"}, "rows": dql.Use{Fragment: "values.row", Holes: map[string]dql.Node{"0": dql.List{Items: []dql.Node{dql.Param("post_id"), dql.Param("tag_id")}, Separator: ", "}}}, "sets": dql.List{Items: []dql.Node{dql.Use{Fragment: "set.post_tags.post_id", Holes: map[string]dql.Node{"0": dql.Use{Fragment: "col.post_tags.post_id"}}}}, Separator: ", "}}},
 		},
 	}
 	postTagDelete = &dql.Query{
