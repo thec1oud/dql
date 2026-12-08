@@ -313,7 +313,9 @@ func (lw *lowerer) tableSource(s grammar.ITable_sourceContext) from {
 		case j.Cross_join() != nil:
 			out = &join{pos: lw.pos(j), left: out, right: lw.tableItem(j.Cross_join().Table_source_item()), kind: "CROSS"}
 		case j.Apply_() != nil:
-			return &unsupported{pos: lw.pos(j), msg: "APPLY is not supported in query files yet; join a subquery"}
+			ap := j.Apply_()
+			kind := strings.ToUpper(ap.GetApply_style().GetText()) + " APPLY"
+			out = &join{pos: lw.pos(j), left: out, right: lw.tableItem(ap.GetSource()), kind: kind}
 		default:
 			return &unsupported{pos: lw.pos(j), msg: "PIVOT and UNPIVOT are not supported in query files"}
 		}

@@ -21,7 +21,11 @@ var edgeCases = []struct{ body, want string }{
 	{"SELECT id FROM app.users GROUP BY ALL id", "query-unsupported: q.sql:2:1: query Q: GROUP BY ALL and GROUPING SETS are not supported in query files"},
 	{"SELECT id FROM app.users GROUP BY GROUPING SETS ((id))", "query-unsupported: q.sql:2:1: query Q: GROUP BY ALL and GROUPING SETS are not supported in query files"},
 	{"SELECT @x = id FROM app.users", "query-unsupported: q.sql:2:8: query Q: assigning to a variable is not supported in query files"},
-	{"SELECT id FROM app.users u CROSS APPLY (SELECT 1 AS a) x", "query-unsupported: q.sql:2:28: query Q: APPLY is not supported in query files yet; join a subquery"},
+	{"SELECT id FROM app.users u CROSS APPLY OPENJSON(u.email) x", "query-unsupported: q.sql:2:40: query Q: only tables, views and subqueries are supported in FROM in query files"},
+	{"SELECT x.id FROM (SELECT id FROM app.users) AS u CROSS APPLY (SELECT p.id FROM app.posts p WHERE p.author_id = u.nope) x", "query-unknown-column: q.sql:2:112: query Q: column nope is not a column of u"},
+	{"SELECT x.id FROM app.users u CROSS APPLY (SELECT TOP 1 p.id FROM app.posts p WHERE p.author_id = u.id) x CROSS APPLY (SELECT y.id FROM app.tags y WHERE y.id = q.id) z", "query-unknown-column: q.sql:2:160: query Q: q is not a relation of the FROM clause"},
+	// The right side of a join, unlike APPLY's, does not see its left.
+	{"SELECT x.id FROM app.users u CROSS JOIN (SELECT p.id FROM app.posts p WHERE p.author_id = u.id) x", "query-unknown-column: q.sql:2:91: query Q: u is not a relation of the FROM clause"},
 	{"SELECT id FROM app.users PIVOT (max(id) FOR id IN ([1])) AS p", "query-unsupported: q.sql:2:26: query Q: PIVOT and UNPIVOT are not supported in query files"},
 	{"SELECT * FROM OPENJSON(N'[]')", "query-unsupported: q.sql:2:15: query Q: only tables, views and subqueries are supported in FROM in query files"},
 	{"SELECT * FROM (VALUES (1)) AS v (a)", "query-unsupported: q.sql:2:16: query Q: a VALUES list or a UNION of subqueries in parentheses is not supported in FROM in query files; write one SELECT"},

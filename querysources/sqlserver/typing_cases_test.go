@@ -23,6 +23,16 @@ var typingCases = []struct{ body, want string }{
 	{"SELECT x.a, x.b FROM (SELECT id, name FROM app.tags) x (a, b)", "a:int64 b:varchar"},
 	{"SELECT t.id FROM (app.tags t JOIN app.post_tags pt ON pt.tag_id = t.id)", "id:int64"},
 	{"SELECT id FROM app.tags WITH (NOLOCK)", "id:int64"},
+	// APPLY, SQL Server's lateral join: CROSS APPLY keeps nullability as an
+	// inner join does, and OUTER APPLY makes its right side nullable.
+	{"SELECT u.id, x.title FROM app.users u CROSS APPLY (SELECT TOP 1 p.title FROM app.posts p WHERE p.author_id = u.id ORDER BY p.id DESC) x", "id:int64 title:varchar"},
+	{"SELECT u.id, x.title, x.n FROM app.users u OUTER APPLY (SELECT TOP (@n) p.title, u.version AS n FROM app.posts p WHERE p.author_id = u.id) AS x", "@n:int64 id:int64 title:varchar? n:int32?"},
+	{"SELECT u.id, x.c FROM app.users u CROSS APPLY (SELECT count(*) AS c FROM app.posts p WHERE p.author_id = u.id AND p.editor_id = @e) x (c)", "@e:int64 id:int64 c:int32"},
+	{"SELECT u.id, p.title, t.name FROM app.users u LEFT JOIN app.posts p ON p.author_id = u.id CROSS APPLY (SELECT TOP 1 name FROM app.tags WHERE id = p.id) t", "id:int64 title:varchar? name:varchar"},
+	{"SELECT u.id, t.name FROM app.users u OUTER APPLY app.tags t", "id:int64 name:varchar?"},
+	{"SELECT x.id, y.n FROM app.users u CROSS APPLY (SELECT TOP 1 p.id FROM app.posts p WHERE p.author_id = u.id) x OUTER APPLY (SELECT x.id + u.version AS n) y", "id:int64 n:int64?"},
+	{"SELECT u.id FROM app.users u WHERE EXISTS (SELECT 1 FROM app.tags t CROSS APPLY (SELECT TOP 1 p.id FROM app.posts p WHERE p.id = t.id AND p.author_id = u.id) x)", "id:int64"},
+	{"WITH c AS (SELECT id FROM app.tags) SELECT u.id, x.id AS tag FROM app.users u CROSS APPLY (SELECT TOP 1 c.id FROM c WHERE c.id > u.id) x", "id:int64 tag:int64"},
 	// Literals.
 	{"SELECT 1 AS a, 3000000000 AS b, 1.5 AS c, 1e3 AS d, $1.50 AS e, 'x' AS f, N'x' AS g, 0x0F AS h", "a:int32 b:decimal c:decimal d:float64 e:decimal f:text g:text h:bytes"},
 	{"SELECT 'it''s' AS a, [b] = 2, 3 'c'", "a:text b:int32 c:int32"},

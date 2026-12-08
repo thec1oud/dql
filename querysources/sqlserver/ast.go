@@ -83,7 +83,9 @@ type subqueryRef struct {
 type join struct {
 	pos
 	left, right from
-	// LEFT, RIGHT, FULL, CROSS or INNER, which a comma is too.
+	// LEFT, RIGHT, FULL, CROSS or INNER, which a comma is too, or CROSS
+	// APPLY or OUTER APPLY, whose right side sees the relations on its
+	// left.
 	kind string
 	on   expr
 }
