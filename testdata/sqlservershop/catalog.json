@@ -4741,6 +4741,45 @@
       },
       {
         "name": {
+          "stored": "BumpVersions",
+          "words": [
+            "bump",
+            "versions"
+          ]
+        },
+        "source": "QUERY_SOURCE_FILE",
+        "cardinality": "CARDINALITY_EXEC_ROWS",
+        "params": [
+          {
+            "name": "emails",
+            "type": {
+              "varchar": {
+                "length": 320,
+                "unit": "LENGTH_UNIT_UTF16_CODE_UNITS"
+              }
+            },
+            "list": true
+          }
+        ],
+        "writes": true,
+        "scope": {
+          "columns": [
+            "tenant_id"
+          ]
+        },
+        "catalog": "shop",
+        "text": "MERGE app.users AS t\nUSING (SELECT id FROM app.users WHERE tenant_id = @p2 AND email IN (SELECT [v] FROM OPENJSON(@p1) WITH ([v] nvarchar(320) COLLATE SQL_Latin1_General_CP1_CI_AS '$'))) AS s\nON t.id = s.id\nWHEN MATCHED THEN UPDATE SET version = t.version + 1;",
+        "location": "queries.sql:68",
+        "tables": [
+          {
+            "catalog": "shop",
+            "namespace": "app",
+            "object": "users"
+          }
+        ]
+      },
+      {
+        "name": {
           "stored": "GetUserByEmail",
           "words": [
             "get",
@@ -4792,6 +4831,117 @@
         "location": "queries.sql:7",
         "returns": "user.full",
         "tables": [
+          {
+            "catalog": "shop",
+            "namespace": "app",
+            "object": "users"
+          }
+        ]
+      },
+      {
+        "name": {
+          "stored": "LatestPosts",
+          "words": [
+            "latest",
+            "posts"
+          ]
+        },
+        "source": "QUERY_SOURCE_FILE",
+        "cardinality": "CARDINALITY_MANY",
+        "result": {
+          "anonymous": {
+            "fields": [
+              {
+                "name": "author_id",
+                "type": {
+                  "int64": {},
+                  "native": {
+                    "name": {
+                      "namespace": "sys",
+                      "object": "bigint"
+                    },
+                    "raw": "bigint"
+                  }
+                },
+                "origin": {
+                  "catalog": "shop",
+                  "namespace": "app",
+                  "object": "users",
+                  "member": "id"
+                },
+                "nullabilitySource": "NULLABILITY_SOURCE_PROVEN"
+              },
+              {
+                "name": "email",
+                "type": {
+                  "varchar": {
+                    "length": 320,
+                    "unit": "LENGTH_UNIT_UTF16_CODE_UNITS"
+                  },
+                  "native": {
+                    "name": {
+                      "namespace": "sys",
+                      "object": "nvarchar"
+                    },
+                    "raw": "nvarchar(320)"
+                  }
+                },
+                "origin": {
+                  "catalog": "shop",
+                  "namespace": "app",
+                  "object": "users",
+                  "member": "email"
+                },
+                "nullabilitySource": "NULLABILITY_SOURCE_PROVEN"
+              },
+              {
+                "name": "latest_title",
+                "type": {
+                  "varchar": {
+                    "length": 200,
+                    "unit": "LENGTH_UNIT_UTF16_CODE_UNITS"
+                  },
+                  "native": {
+                    "name": {
+                      "namespace": "sys",
+                      "object": "nvarchar"
+                    },
+                    "raw": "nvarchar(200)"
+                  }
+                },
+                "nullable": true,
+                "origin": {
+                  "catalog": "shop",
+                  "namespace": "app",
+                  "object": "posts",
+                  "member": "title"
+                },
+                "nullabilitySource": "NULLABILITY_SOURCE_UNPROVEN"
+              },
+              {
+                "name": "posts",
+                "type": {
+                  "int32": {}
+                },
+                "nullabilitySource": "NULLABILITY_SOURCE_PROVEN"
+              }
+            ]
+          }
+        },
+        "scope": {
+          "columns": [
+            "tenant_id"
+          ]
+        },
+        "catalog": "shop",
+        "text": "SELECT u.id AS author_id, u.email, x.title AS latest_title, c.posts\nFROM app.users u\nOUTER APPLY (SELECT TOP 1 p.title FROM app.posts p WHERE p.author_id = u.id ORDER BY p.id DESC) x\nCROSS APPLY (SELECT count(*) AS posts FROM app.posts p WHERE p.author_id = u.id) c\nWHERE u.tenant_id = @p1\nORDER BY u.id",
+        "location": "queries.sql:38",
+        "tables": [
+          {
+            "catalog": "shop",
+            "namespace": "app",
+            "object": "posts"
+          },
           {
             "catalog": "shop",
             "namespace": "app",
@@ -4937,6 +5087,199 @@
             "catalog": "shop",
             "namespace": "app",
             "object": "users"
+          }
+        ]
+      },
+      {
+        "name": {
+          "stored": "SetPostTags",
+          "words": [
+            "set",
+            "post",
+            "tags"
+          ]
+        },
+        "source": "QUERY_SOURCE_FILE",
+        "cardinality": "CARDINALITY_MANY",
+        "params": [
+          {
+            "name": "post",
+            "type": {
+              "int64": {}
+            }
+          },
+          {
+            "name": "tags",
+            "type": {
+              "int64": {}
+            },
+            "list": true
+          }
+        ],
+        "result": {
+          "anonymous": {
+            "fields": [
+              {
+                "name": "action",
+                "type": {
+                  "varchar": {
+                    "length": 10,
+                    "unit": "LENGTH_UNIT_UTF16_CODE_UNITS"
+                  }
+                },
+                "nullabilitySource": "NULLABILITY_SOURCE_PROVEN"
+              },
+              {
+                "name": "added",
+                "type": {
+                  "int64": {},
+                  "native": {
+                    "name": {
+                      "namespace": "sys",
+                      "object": "bigint"
+                    },
+                    "raw": "bigint"
+                  }
+                },
+                "nullable": true,
+                "origin": {
+                  "catalog": "shop",
+                  "namespace": "app",
+                  "object": "post_tags",
+                  "member": "tag_id"
+                },
+                "nullabilitySource": "NULLABILITY_SOURCE_UNPROVEN"
+              },
+              {
+                "name": "removed",
+                "type": {
+                  "int64": {},
+                  "native": {
+                    "name": {
+                      "namespace": "sys",
+                      "object": "bigint"
+                    },
+                    "raw": "bigint"
+                  }
+                },
+                "nullable": true,
+                "origin": {
+                  "catalog": "shop",
+                  "namespace": "app",
+                  "object": "post_tags",
+                  "member": "tag_id"
+                },
+                "nullabilitySource": "NULLABILITY_SOURCE_UNPROVEN"
+              }
+            ]
+          }
+        },
+        "writes": true,
+        "catalog": "shop",
+        "text": "MERGE app.post_tags WITH (HOLDLOCK) AS t\nUSING (SELECT @p1 AS post_id, id AS tag_id FROM app.tags WHERE id IN (SELECT [v] FROM OPENJSON(@p2) WITH ([v] bigint '$'))) AS s\nON t.post_id = s.post_id AND t.tag_id = s.tag_id\nWHEN NOT MATCHED THEN INSERT (post_id, tag_id) VALUES (s.post_id, s.tag_id)\nWHEN NOT MATCHED BY SOURCE AND t.post_id = @p1 THEN DELETE\nOUTPUT $action AS action, inserted.tag_id AS added, deleted.tag_id AS removed;",
+        "location": "queries.sql:58",
+        "tables": [
+          {
+            "catalog": "shop",
+            "namespace": "app",
+            "object": "post_tags"
+          },
+          {
+            "catalog": "shop",
+            "namespace": "app",
+            "object": "tags"
+          }
+        ]
+      },
+      {
+        "name": {
+          "stored": "UpsertTag",
+          "words": [
+            "upsert",
+            "tag"
+          ]
+        },
+        "source": "QUERY_SOURCE_FILE",
+        "cardinality": "CARDINALITY_ONE",
+        "params": [
+          {
+            "name": "name",
+            "type": {
+              "varchar": {
+                "length": 200,
+                "unit": "LENGTH_UNIT_UTF16_CODE_UNITS"
+              }
+            }
+          }
+        ],
+        "result": {
+          "anonymous": {
+            "fields": [
+              {
+                "name": "action",
+                "type": {
+                  "varchar": {
+                    "length": 10,
+                    "unit": "LENGTH_UNIT_UTF16_CODE_UNITS"
+                  }
+                },
+                "nullabilitySource": "NULLABILITY_SOURCE_PROVEN"
+              },
+              {
+                "name": "id",
+                "type": {
+                  "int64": {},
+                  "native": {
+                    "name": {
+                      "namespace": "sys",
+                      "object": "bigint"
+                    },
+                    "raw": "bigint"
+                  }
+                },
+                "origin": {
+                  "catalog": "shop",
+                  "namespace": "app",
+                  "object": "tags",
+                  "member": "id"
+                },
+                "nullabilitySource": "NULLABILITY_SOURCE_PROVEN"
+              },
+              {
+                "name": "name",
+                "type": {
+                  "varchar": {
+                    "length": 200,
+                    "unit": "LENGTH_UNIT_UTF16_CODE_UNITS"
+                  },
+                  "native": {
+                    "name": {
+                      "namespace": "sys",
+                      "object": "nvarchar"
+                    },
+                    "raw": "nvarchar(200)"
+                  }
+                },
+                "origin": {
+                  "catalog": "shop",
+                  "namespace": "app",
+                  "object": "tags",
+                  "member": "name"
+                },
+                "nullabilitySource": "NULLABILITY_SOURCE_PROVEN"
+              }
+            ]
+          }
+        },
+        "writes": true,
+        "catalog": "shop",
+        "text": "MERGE app.tags WITH (HOLDLOCK) AS t\nUSING (VALUES (@p1)) AS s (name)\nON t.name = s.name\nWHEN MATCHED THEN UPDATE SET name = s.name\nWHEN NOT MATCHED THEN INSERT (name) VALUES (s.name)\nOUTPUT $action AS action, inserted.id, inserted.name;",
+        "location": "queries.sql:48",
+        "tables": [
+          {
+            "catalog": "shop",
+            "namespace": "app",
+            "object": "tags"
           }
         ]
       },

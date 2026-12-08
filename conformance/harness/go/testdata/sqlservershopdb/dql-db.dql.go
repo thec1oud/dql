@@ -25,6 +25,8 @@ type DB struct {
 	PublishedPosts PublishedPostsReadStore
 	Tags           TagsStore
 	Tenants        TenantsStore
+	// Queries runs the query files' queries (§17).
+	Queries Querier
 }
 
 func newDB(exec *dql.Executor) DB {
@@ -36,6 +38,7 @@ func newDB(exec *dql.Executor) DB {
 		PublishedPosts: publishedPostsReads{exec},
 		Tags:           tagsWrites{tagsReads{exec}, exec},
 		Tenants:        tenantsWrites{tenantsReads{exec}, exec},
+		Queries:        queries{exec, exec},
 	}
 }
 
@@ -86,6 +89,8 @@ type WriteTx struct {
 	PublishedPosts PublishedPostsReadStore
 	Tags           TagsStore
 	Tenants        TenantsStore
+	// Queries runs the query files' queries (§17).
+	Queries Querier
 }
 
 func newWriteTx(tx *dql.WriteTx) WriteTx {
@@ -97,6 +102,7 @@ func newWriteTx(tx *dql.WriteTx) WriteTx {
 		PublishedPosts: publishedPostsReads{tx},
 		Tags:           tagsWrites{tagsReads{tx}, tx},
 		Tenants:        tenantsWrites{tenantsReads{tx}, tx},
+		Queries:        queries{tx, tx},
 	}
 }
 
@@ -124,6 +130,8 @@ type ReadTx struct {
 	PublishedPosts PublishedPostsReadStore
 	Tags           TagsReadStore
 	Tenants        TenantsReadStore
+	// Queries runs the query files' queries (§17).
+	Queries ReadQuerier
 }
 
 func newReadTx(tx *dql.ReadTx) ReadTx {
@@ -135,6 +143,7 @@ func newReadTx(tx *dql.ReadTx) ReadTx {
 		PublishedPosts: publishedPostsReads{tx},
 		Tags:           tagsReads{tx},
 		Tenants:        tenantsReads{tx},
+		Queries:        queries{tx, nil},
 	}
 }
 
