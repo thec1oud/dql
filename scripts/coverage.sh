@@ -20,7 +20,9 @@
 # by DQL_TEST_MYSQL_REPLICA_URL (root:root@tcp(localhost:3308)/), which the
 # routing scenario needs on MySQL. They also run against a MariaDB
 # server named by DQL_TEST_MARIADB_URL, in the same form (such as
-# root:root@tcp(localhost:3307)/), which the same compose file starts.
+# root:root@tcp(localhost:3307)/), which the same compose file starts with
+# a GTID replica of it named by DQL_TEST_MARIADB_REPLICA_URL
+# (root:root@tcp(localhost:3309)/).
 #
 # The sqlserver-live tests run against a SQL Server 2022 named by
 # DQL_TEST_SQLSERVER_URL, a go-mssqldb URL without a database for a login

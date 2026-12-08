@@ -14,7 +14,7 @@ import (
 // shop_variants the same schema with the design record's variants of it
 // (conformance/schemas/mysql/variants-mariadb.yaml), generated into
 // testdata/mariadbvariantdb. It runs as MySQL's does, through the same
-// driver.
+// driver, and its replica replays by MariaDB's GTIDs.
 var MariaDBSchemas = map[string]Schema{
 	"shop": {
 		DDL:      []string{"conformance/schemas/mysql/shop.sql", "conformance/schemas/mysql/inject.sql"},
@@ -22,7 +22,7 @@ var MariaDBSchemas = map[string]Schema{
 		URLEnv:   "DQL_TEST_MARIADB_URL",
 		Database: databaseMariaDB,
 		Modes:    []dql.StatementMode{dql.ModePrepare, dql.ModeSimple},
-		Features: []string{"deadlock", "lock-timeout", "named-foreign-keys", "params-65535", "pattern-checks", "returning", "settable-identity", "stall", "tinyint-bool"},
+		Features: []string{"deadlock", "lock-timeout", "named-foreign-keys", "params-65535", "pattern-checks", "replica", "replica-read-your-writes", "returning", "settable-identity", "stall", "tinyint-bool"},
 		Exec:     runMySQL,
 		Open:     opener(func() dql.Driver { return dqlmysql.New() }, mariadbshopdb.NewExecutor, mariadbshopdb.New),
 		Tables: map[string]any{
@@ -56,6 +56,7 @@ var MariaDBSchemas = map[string]Schema{
 		},
 		Inject:    injectMySQL,
 		Terminate: terminateMySQL,
+		Replay:    replayMySQL,
 		Shapes:    mariadbshopdb.Shapes,
 		Types: []any{
 			mariadbshopdb.PostDraft{}, mariadbshopdb.PostDraftNested{}, mariadbshopdb.PostDraftNests{}, mariadbshopdb.PostFull{},
@@ -99,7 +100,7 @@ var MariaDBSchemas = map[string]Schema{
 		URLEnv:   "DQL_TEST_MARIADB_URL",
 		Database: databaseMariaDB,
 		Modes:    []dql.StatementMode{dql.ModePrepare, dql.ModeSimple},
-		Features: []string{"deadlock", "lock-timeout", "named-foreign-keys", "params-65535", "pattern-checks", "returning", "settable-identity", "stall", "tinyint-bool"},
+		Features: []string{"deadlock", "lock-timeout", "named-foreign-keys", "params-65535", "pattern-checks", "replica", "replica-read-your-writes", "returning", "settable-identity", "stall", "tinyint-bool"},
 		Exec:     runMySQL,
 		Open:     opener(func() dql.Driver { return dqlmysql.New() }, mariadbvariantdb.NewExecutor, mariadbvariantdb.New),
 		Tables: map[string]any{
@@ -133,6 +134,7 @@ var MariaDBSchemas = map[string]Schema{
 		},
 		Inject:    injectMySQL,
 		Terminate: terminateMySQL,
+		Replay:    replayMySQL,
 		Shapes:    mariadbvariantdb.Shapes,
 		Types: []any{
 			mariadbvariantdb.PostDraft{}, mariadbvariantdb.PostDraftNested{}, mariadbvariantdb.PostDraftNests{}, mariadbvariantdb.PostFull{},

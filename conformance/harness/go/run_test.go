@@ -342,3 +342,49 @@ func TestMySQL(t *testing.T) {
 		}
 	}
 }
+
+// A MariaDB replica older than 11.6 cannot report its lag, so it never
+// enters rotation and every read runs on the primary (STANDING-RULES,
+// 2026-12-08). On a newer one, the routing scenarios cover it.
+func TestMariaDBReplicaWithoutLag(t *testing.T) {
+	base, replicaBase := os.Getenv("DQL_TEST_MARIADB_URL"), os.Getenv("DQL_TEST_MARIADB_REPLICA_URL")
+	if replicaBase == "" {
+		t.Skip("DQL_TEST_MARIADB_REPLICA_URL is not set")
+	}
+	ctx := context.Background()
+	replica, err := openMySQL(replicaBase)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer replica.Close()
+	var version string
+	if err := replica.QueryRowContext(ctx, "SELECT VERSION()").Scan(&version); err != nil {
+		t.Fatal(err)
+	}
+	if mariadbLag(version) {
+		t.Skipf("MariaDB %s reports its lag", version)
+	}
+	s := MariaDBSchemas["shop"]
+	var ddl []string
+	for _, f := range s.DDL {
+		ddl = append(ddl, filepath.Join(root, f))
+	}
+	dsn, drop, err := s.Database(ctx, base, ddl...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer drop()
+	defer func(d time.Duration) { rotationWait = d }(rotationWait)
+	rotationWait = time.Second
+	if _, _, err := s.Open(ctx, dsn, []string{replicaBase}, 0, dql.ModePrepare); err == nil || err.Error() != "the replica did not enter rotation" {
+		t.Errorf("a replica without lag: %v", err)
+	}
+}
+
+func TestMariaDBLagVersions(t *testing.T) {
+	for v, want := range map[string]bool{"10.11.20-MariaDB": false, "11.4.2-MariaDB": false, "11.6.0-MariaDB": true, "11.8.3-MariaDB-ubu2404": true, "12.0.1-MariaDB": true} {
+		if mariadbLag(v) != want {
+			t.Errorf("%s: %v", v, !want)
+		}
+	}
+}

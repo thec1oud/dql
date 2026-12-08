@@ -63,10 +63,8 @@ func (*Plugin) Invoke(_ context.Context, in *irv1.Invoke) (*irv1.InvokeResult, e
 	}
 	p := Profile()
 	if flavor == MariaDB {
-		// MariaDB's GTIDs and replica status are its own: replicas serve
-		// reads at any staleness, and the rest go to the primary.
-		p.ConsistencyLevels = p.ConsistencyLevels[:2]
-		p.Replication = nil
+		// MariaDB's GTIDs and replica status are its own.
+		p.Replication = &irv1.ReplicationQueries{Position: mariadbPosition, Lag: mariadbLag, Replayed: mariadbReplayed}
 		// MariaDB returns an insert's rows through RETURNING, and
 		// re-reads an update's: UPDATE ... RETURNING needs 13.0.
 		p.ReturnedRows = irv1.ReturnedRows_RETURNED_ROWS_CLAUSE_ON_INSERT
@@ -112,10 +110,10 @@ func flavorOf(cats []*irv1.Catalog) (Flavor, error) {
 // Every connection runs in UTC in strict mode (§22.7), and the server's
 // error numbers map into the taxonomy (§23.1). A statement binds at most
 // 65,535 parameters (§25.2). Replicas serve reads at any staleness, within
-// a bound, and after a session's writes, by MySQL's GTIDs; Invoke leaves
-// MariaDB only the first. A
-// write's rows come back by re-reading them (§20.1); Invoke gives MariaDB
-// RETURNING on inserts. go-sql-driver/mysql
+// a bound, and after a session's writes, by MySQL's GTIDs; Invoke gives
+// MariaDB its own replication queries, on MariaDB's GTIDs. A write's rows
+// come back by re-reading them (§20.1); Invoke gives MariaDB RETURNING on
+// inserts. go-sql-driver/mysql
 // prepares statements on the server, or interpolates values client-side
 // in its simple mode (§26.4).
 func Profile() *irv1.CapabilityProfile {
@@ -162,6 +160,25 @@ const (
 		"FROM (SELECT 1) one LEFT JOIN performance_schema.replication_connection_status c ON c.CHANNEL_NAME = ''"
 	replayed = "SELECT NOT EXISTS (SELECT 1 FROM JSON_TABLE(?, '$[*]' COLUMNS (p TEXT PATH '$')) j " +
 		"WHERE NOT GTID_SUBSET(j.p, @@GLOBAL.gtid_executed))"
+)
+
+// MariaDB's replication queries (§22.5), on MariaDB's GTIDs. A commit's
+// position is the primary's binary log position, the last GTID of each
+// replication domain, which holds it. A replica has replayed a position
+// once MASTER_GTID_WAIT, not waiting, finds its own replayed position has
+// reached it in every domain. Its lag is the default connection's
+// Seconds_Behind_Master: 0 when it has applied everything it has received,
+// and NULL when it replicates nothing or its replay or its connection to
+// the primary is stopped. information_schema.SLAVE_STATUS holds it from
+// MariaDB 11.6; on older servers the version comment leaves the query a
+// NULL, so a replica never enters rotation and every read runs on the
+// primary (STANDING-RULES, 2026-12-08).
+const (
+	mariadbPosition = "SELECT @@GLOBAL.gtid_binlog_pos"
+	mariadbLag      = "SELECT CAST(COALESCE(/*M!110600 (SELECT s.Seconds_Behind_Master FROM information_schema.SLAVE_STATUS s " +
+		"WHERE s.Connection_name = ''), */ NULL) AS DOUBLE)"
+	mariadbReplayed = "SELECT NOT EXISTS (SELECT 1 FROM JSON_TABLE(?, '$[*]' COLUMNS (p TEXT PATH '$')) j " +
+		"WHERE MASTER_GTID_WAIT(j.p, 0) <> 0)"
 )
 
 // operatorFidelity is an operator's fidelity: exact unless listed.

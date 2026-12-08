@@ -89,6 +89,23 @@ export async function replicaOf(dsn: string, base: string, timeout = 10): Promis
   return replica;
 }
 
+/**
+ * mariadbReplicaOf returns the DSN of the database at dsn on the MariaDB
+ * replica at base, once the replica has replayed everything the primary had
+ * logged when it was called: the database's creation and its DDL.
+ */
+export async function mariadbReplicaOf(dsn: string, base: string, timeout = 10): Promise<string> {
+  const [row] = await query(dsn, "SELECT @@GLOBAL.gtid_binlog_pos AS pos");
+  const pos = String(row?.["pos"]);
+  const replica = withDatabase(base, dsn.slice(dsn.lastIndexOf("/") + 1));
+  // Not on the database, which the replica may not have created yet.
+  const [r] = await query(base, `SELECT MASTER_GTID_WAIT('${pos}', ${timeout}) AS timed_out`);
+  if (Number(r?.["timed_out"]) !== 0) {
+    throw new Error(`the replica has not replayed ${pos}`);
+  }
+  return replica;
+}
+
 /** terminate ends every other connection to the database at dsn, as a server shutting them down would. */
 export async function terminate(dsn: string): Promise<void> {
   const rows = await query(dsn, "SELECT id FROM information_schema.processlist WHERE db = DATABASE() AND id <> CONNECTION_ID()");

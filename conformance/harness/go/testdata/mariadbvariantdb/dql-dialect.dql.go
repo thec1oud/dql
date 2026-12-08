@@ -90,6 +90,11 @@ var Dialect = dql.Dialect{
 			{Catalog: "shop", Schema: "", Object: "users", Class: dql.ClassNotNullViolation, Name: "version"}:                       {Name: "version", Kind: dql.ConstraintNotNull},
 		},
 	},
+	Replication: &dql.Replication{
+		Position: "SELECT @@GLOBAL.gtid_binlog_pos",
+		Lag:      "SELECT CAST(COALESCE(/*M!110600 (SELECT s.Seconds_Behind_Master FROM information_schema.SLAVE_STATUS s WHERE s.Connection_name = ''), */ NULL) AS DOUBLE)",
+		Replayed: "SELECT NOT EXISTS (SELECT 1 FROM JSON_TABLE(?, '$[*]' COLUMNS (p TEXT PATH '$')) j WHERE MASTER_GTID_WAIT(j.p, 0) <> 0)",
+	},
 	MaxParams:      65535,
 	StatementModes: []dql.StatementMode{dql.ModePrepare, dql.ModeSimple},
 }
