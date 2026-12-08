@@ -518,18 +518,25 @@ func (a *analyzer) fromItem(f from, sc *scope) ([]*rel, error) {
 }
 
 // join types a join. An outer join makes the relations on its nullable
-// side nullable (§17.2, guide §5.4).
+// side nullable (§17.2, guide §5.4). APPLY is SQL Server's lateral join:
+// its right side sees the relations on its left, as a subquery in the
+// query that holds them, and OUTER APPLY fills the right side with NULLs
+// where it returns no row, as a left join does.
 func (a *analyzer) join(j *join, sc *scope) ([]*rel, error) {
 	l, err := a.fromItem(j.left, sc)
 	if err != nil {
 		return nil, err
 	}
-	r, err := a.fromItem(j.right, sc)
+	right := sc
+	if strings.HasSuffix(j.kind, " APPLY") {
+		right = &scope{parent: &scope{rels: append(slices.Clone(sc.rels), l...), parent: sc.parent}}
+	}
+	r, err := a.fromItem(j.right, right)
 	if err != nil {
 		return nil, err
 	}
 	switch j.kind {
-	case "LEFT":
+	case "LEFT", "OUTER APPLY":
 		nullable(r)
 	case "RIGHT":
 		nullable(l)
