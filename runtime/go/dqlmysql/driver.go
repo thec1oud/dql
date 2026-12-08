@@ -101,7 +101,8 @@ func (s *setupConnector) Connect(ctx context.Context) (driver.Conn, error) {
 			return nil, err
 		}
 	}
-	r, err := raw.QueryContext(ctx, "SELECT CONNECTION_ID()", nil)
+	// CONNECTION_ID() is unsigned on MySQL and signed on MariaDB.
+	r, err := raw.QueryContext(ctx, "SELECT CAST(CONNECTION_ID() AS SIGNED)", nil)
 	if err != nil {
 		c.Close()
 		return nil, err
