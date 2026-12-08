@@ -37,6 +37,7 @@ cd "$(dirname "$0")/.."
 : "${DQL_TEST_MYSQL_REPLICA_URL:?set DQL_TEST_MYSQL_REPLICA_URL to a replica of DQL_TEST_MYSQL_URL; the MySQL routing scenario needs one}"
 : "${DQL_TEST_SQLSERVER_URL:?set DQL_TEST_SQLSERVER_URL to a SQL Server 2022 or newer URL; the sqlserver-live tests need one}"
 : "${DQL_TEST_MARIADB_URL:?set DQL_TEST_MARIADB_URL to a MariaDB 10.11 or newer server DSN; the mysql-live tests need one}"
+: "${DQL_TEST_MARIADB_REPLICA_URL:?set DQL_TEST_MARIADB_REPLICA_URL to a replica of DQL_TEST_MARIADB_URL; the MariaDB routing scenario needs one}"
 
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
