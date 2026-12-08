@@ -513,3 +513,96 @@ func TestAcquire(t *testing.T) {
 		t.Error("setup did not fail")
 	}
 }
+
+// A statement whose context ends is killed on the server, so a write
+// outside a transaction does not commit after its call failed; the
+// connection the kill was sent to is discarded.
+func TestKill(t *testing.T) {
+	p, c := open(t, database(t), dql.ModePrepare)
+	ctx := context.Background()
+	id := connID(t, c)
+	short, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	if _, err := c.Exec(short, "INSERT INTO users (email) SELECT 'slow' FROM DUAL WHERE SLEEP(2) = 0", nil, nil); err == nil {
+		t.Fatal("the insert outlived its deadline")
+	}
+	if d := time.Since(start); d > time.Second {
+		t.Errorf("the insert took %v", d)
+	}
+	c.Release()
+	c, _ = p.Acquire(ctx)
+	if connID(t, c) == id {
+		t.Error("a killed connection was kept")
+	}
+	time.Sleep(2500 * time.Millisecond)
+	if n := query(t, c, "SELECT count(*) FROM users WHERE email = 'slow'")[0][0]; n != int64(0) {
+		t.Errorf("the killed insert wrote %v rows", n)
+	}
+	// So is a query, before its rows come.
+	id = connID(t, c)
+	short, cancel = context.WithTimeout(ctx, 200*time.Millisecond)
+	defer cancel()
+	if _, err := c.Query(short, "SELECT SLEEP(5)", nil, nil); err == nil {
+		t.Fatal("the query outlived its deadline")
+	}
+	c.Release()
+	c, _ = p.Acquire(ctx)
+	defer c.Release()
+	if connID(t, c) == id {
+		t.Error("a killed connection was kept")
+	}
+	// A statement that ends first sends no kill.
+	id = connID(t, c)
+	live, stop := context.WithCancel(ctx)
+	exec1(c, "SELECT 1")
+	if _, err := c.Exec(live, "DO 1", nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	r, err := c.Query(live, "SELECT 1", nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Close()
+	stop()
+	c.Release()
+	c, _ = p.Acquire(ctx)
+	if connID(t, c) != id {
+		t.Error("a connection was discarded without a kill")
+	}
+}
+
+// fakeConnector connects through conn, or fails with err.
+type fakeConnector struct {
+	driver.Connector
+	conn driver.Conn
+	err  error
+}
+
+func (f fakeConnector) Connect(context.Context) (driver.Conn, error) { return f.conn, f.err }
+
+// noIDConn fails to report its ID.
+type noIDConn struct {
+	rawConn
+	closed bool
+}
+
+func (c *noIDConn) QueryContext(context.Context, string, []driver.NamedValue) (driver.Rows, error) {
+	return nil, errors.New("no id")
+}
+
+func (c *noIDConn) Close() error {
+	c.closed = true
+	return nil
+}
+
+// A connection that cannot report its ID is closed, and a kill that cannot
+// connect is given up.
+func TestConnectionID(t *testing.T) {
+	c := &noIDConn{}
+	s := &setupConnector{Connector: fakeConnector{conn: c}}
+	if _, err := s.Connect(context.Background()); err == nil || !c.closed {
+		t.Errorf("connected: %v, closed %v", err, c.closed)
+	}
+	killQuery(fakeConnector{err: errors.New("down")}, 1)
+}
