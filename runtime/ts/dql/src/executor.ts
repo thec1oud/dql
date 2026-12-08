@@ -472,6 +472,9 @@ export class Executor implements Writer {
     }
     let positions: string[] = [];
     if (level.level === "read-your-writes") {
+      if ((this.dialect.replication as Replication).replayed === "") {
+        return onPrimary();
+      }
       const [pending, primaryOnly] = ambient().session?.pending(s.name) ?? [[], false];
       if (primaryOnly) {
         return onPrimary();
@@ -543,7 +546,7 @@ export class Executor implements Writer {
    * position it cannot read sends the session's reads of s to the primary.
    */
   async recordWrite(session: Session | undefined, s: SourcePool, conn: Conn): Promise<void> {
-    if (session === undefined || s.replicas.length === 0) {
+    if (session === undefined || s.replicas.length === 0 || (this.dialect.replication as Replication).position === "") {
       return;
     }
     let pos: unknown;

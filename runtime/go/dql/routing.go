@@ -60,13 +60,15 @@ func (c Consistency) OrFail() Consistency {
 
 // Replication is how a dialect reads replica positions (§22.5), from the
 // generated description of the dialect. A dialect without it reads only
-// from primaries.
+// from primaries. A dialect that reads lag but no positions, with Position
+// and Replayed empty, routes reads at Any and Bounded, and runs
+// ReadYourWrites reads on the primary.
 type Replication struct {
 	// Position runs on a primary connection after a commit and returns, as
 	// text, a position a replica that has replayed has seen the commit.
 	Position string
 	// Lag runs on a replica and returns how far behind it is in seconds, as
-	// a float, or NULL when the server is not a replica.
+	// a float, or NULL when the server is not a replica or not replaying.
 	Lag string
 	// Replayed runs on a replica with one argument, a list of positions as
 	// []string, and returns whether it has replayed every one: true, or 1
@@ -165,6 +167,9 @@ func (e *Executor) route(ctx context.Context, s *sourcePool, c Consistency, inde
 	}
 	var positions []string
 	if c.level == readYourWrites {
+		if e.dialect.Replication.Replayed == "" {
+			return onPrimary()
+		}
 		var primaryOnly bool
 		positions, primaryOnly = SessionFrom(ctx).pending(s.name)
 		if primaryOnly {
@@ -226,7 +231,7 @@ func (e *Executor) replicaConn(ctx context.Context, s *sourcePool, c Consistency
 // must replay to see what conn, a primary connection of s, has committed.
 // A position it cannot read sends the session's reads of s to the primary.
 func (e *Executor) recordWrite(ctx context.Context, sess *Session, s *sourcePool, conn Conn) {
-	if sess == nil || len(s.replicas) == 0 {
+	if sess == nil || len(s.replicas) == 0 || e.dialect.Replication.Position == "" {
 		return
 	}
 	v, err := queryOne(ctx, conn, e.dialect.Replication.Position, nil)

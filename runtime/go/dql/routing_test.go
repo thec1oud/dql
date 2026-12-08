@@ -336,6 +336,43 @@ func TestReadYourWrites(t *testing.T) {
 	}
 }
 
+// A dialect that reads lag but no positions routes Any and Bounded reads,
+// runs ReadYourWrites reads on the primary, and reads no position after a
+// write (SQL Server, STANDING-RULES 2026-11-26).
+func TestLagOnly(t *testing.T) {
+	c := &cluster{lag: map[string]any{"r1": 0.0}, replayed: map[string]any{"r1": true}, position: "0/10"}
+	dialect := replicated()
+	dialect.Replication = &Replication{Lag: "LAG"}
+	d := &fakeDriver{serve: c.serve}
+	e, err := New(context.Background(), d, dialect, Config{
+		Catalogs: map[string]string{"shop": "main"},
+		Sources: map[string]SourceConfig{"main": {
+			Primary: ConnConfig{DSN: "pg", MaxConns: 2}, Replicas: []ConnConfig{{DSN: "r1", MaxConns: 2}},
+		}},
+	}, WithTrackInterval(time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(e.Close)
+	ctx := WithSession(context.Background())
+	d.calls()
+	if _, err := Exec(ctx, e, stmt("UPDATE")); err != nil {
+		t.Fatal(err)
+	}
+	expect(t, d, "pg#2 exec UPDATE []; pg#2 put back")
+	if got := SessionFrom(ctx).Token(); got != "" {
+		t.Errorf("token %q", got)
+	}
+	for _, l := range []Consistency{Any, Bounded(time.Second)} {
+		if got := served(t, ctx, e, l); got != "r1" {
+			t.Errorf("%v on %s", l, got)
+		}
+	}
+	if got := served(t, context.Background(), e, ReadYourWrites.OrFail()); got != "pg" {
+		t.Errorf("read your writes on %s", got)
+	}
+}
+
 func TestSession(t *testing.T) {
 	s := SessionFrom(WithSession(context.Background()))
 	if err := s.Import("main=0%2F10&wh=1&main=0%2F10"); err != nil {
