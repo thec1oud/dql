@@ -19,6 +19,12 @@
 // OUTPUT, so it may be :one or :many. SQL Server refuses OUTPUT without
 // INTO on a table with an enabled trigger; such a write is :exec or
 // :execrows.
+//
+// MERGE is a write like the others: :execrows counts the rows its clauses
+// changed, and its OUTPUT reads inserted, deleted, $action and the
+// source's columns, nullable where a clause leaves them NULL. Its text
+// ends with the semicolon SQL Server requires. CROSS APPLY and OUTER APPLY
+// are lateral joins (§18.1), and a VALUES list in FROM names its columns.
 package sqlserver
 
 import (
@@ -158,6 +164,13 @@ func typeQuery(ix *index, path string, blk *queryfile.Block) (*irv1.Query, *irv1
 	if cols == nil {
 		return fail("query-no-rows", -1, "returns no rows, but its cardinality needs them; add OUTPUT, or use :exec or :execrows")
 	}
+	for i, c := range cols {
+		// A column that reads a parameter has the type the statement gave
+		// it, which a later use may have decided.
+		if c.v.param != 0 {
+			cols[i].v.typ = a.params[c.v.param-1].typ
+		}
+	}
 	fields, qe := resultFields(cols, blk)
 	if qe != nil {
 		return fail(qe.code, r.original(qe.off), "%s", qe.msg)
@@ -168,13 +181,17 @@ func typeQuery(ix *index, path string, blk *queryfile.Block) (*irv1.Query, *irv1
 
 // text returns the statement as SQL Server runs it: each list's (@pN)
 // becomes a subquery over OPENJSON of the JSON array its placeholder
-// takes, read as the compared column's type (§25.3).
+// takes, read as the compared column's type (§25.3), and a MERGE gets the
+// closing semicolon it must have, which a query file leaves out.
 func (a *analyzer) text() string {
 	t := a.r.text
 	for _, use := range slices.Backward(slices.Sorted(maps.Keys(a.lists))) {
 		at := a.r.offsets[use]
 		ph := placeholderName(a.r.uses[use])
 		t = t[:at-1] + "(SELECT [v] FROM OPENJSON(" + ph + ") WITH ([v] " + a.lists[use] + " '$'))" + t[at+len(ph)+1:]
+	}
+	if a.merging {
+		t += ";"
 	}
 	return t
 }

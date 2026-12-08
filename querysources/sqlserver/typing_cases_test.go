@@ -111,6 +111,22 @@ var typingCases = []struct{ body, want string }{
 	{":exec UPDATE p SET title = u.email FROM app.posts p JOIN app.users u ON u.id = p.author_id WHERE u.id = @id", "@id:int64 w"},
 	{":exec UPDATE app.posts SET editor_id = u.id FROM app.users u WHERE u.id = posts.author_id", "w"},
 	{"UPDATE p SET title = N'x' OUTPUT inserted.id, u.email FROM app.posts p JOIN app.users u ON u.id = p.author_id", "id:int64 email:varchar w"},
+	// MERGE: each clause sees the rows it takes, and OUTPUT's columns are
+	// nullable where a clause leaves them NULL.
+	{":exec MERGE app.tags WITH (HOLDLOCK) AS t USING (SELECT @name AS name) AS s ON t.name = s.name WHEN NOT MATCHED THEN INSERT (name) VALUES (s.name)", "@name:varchar w"},
+	{"MERGE INTO app.tags AS t USING (VALUES (@id, @name)) AS s (id, name) ON t.id = s.id WHEN MATCHED THEN UPDATE SET name = s.name WHEN NOT MATCHED BY TARGET THEN INSERT (name) VALUES (s.name) OUTPUT $action, inserted.id, deleted.id AS old_id, s.name AS source_name", "@id:int64 @name:varchar $action:varchar id:int64 old_id:int64? source_name:varchar w"},
+	{"MERGE app.post_tags AS t USING (SELECT tag_id FROM app.post_tags WHERE post_id = @from) AS s ON t.post_id = @to AND t.tag_id = s.tag_id WHEN NOT MATCHED THEN INSERT (post_id, tag_id) VALUES (@to, s.tag_id) WHEN NOT MATCHED BY SOURCE AND t.post_id = @to THEN DELETE OUTPUT $action AS act, inserted.tag_id AS added, deleted.tag_id AS removed, s.tag_id", "@from:int64 @to:int64 act:varchar added:int64? removed:int64? tag_id:int64? w"},
+	{"MERGE TOP (@n) INTO app.tags USING app.posts AS p ON tags.id = p.id WHEN MATCHED AND p.status = 'draft' THEN DELETE WHEN MATCHED THEN UPDATE SET name = p.title OUTPUT inserted.name AS new_name, deleted.*", "@n:int64 new_name:varchar? id:int64 name:varchar w"},
+	{"MERGE app.tags AS t USING app.tags AS s ON t.id = s.id WHEN NOT MATCHED BY SOURCE AND t.id > @min THEN UPDATE SET t.name += N'!' WHEN NOT MATCHED BY SOURCE THEN DELETE OUTPUT inserted.*, $action AS a OPTION (MAXDOP 1)", "@min:int64 id:int64? name:varchar? a:varchar w"},
+	{"MERGE app.tags AS t USING app.tags AS s ON t.id = s.id WHEN MATCHED THEN UPDATE SET name = s.name WHEN NOT MATCHED BY SOURCE THEN DELETE OUTPUT s.*", "id:int64? name:varchar? w"},
+	{":exec WITH c AS (SELECT id, name FROM app.tags WHERE id > @min) MERGE c USING (SELECT N'x' AS name) AS s ON c.name = s.name WHEN NOT MATCHED BY SOURCE THEN DELETE", "@min:int64 w"},
+	{":exec MERGE app.tenants AS t USING (SELECT CAST(@id AS uniqueidentifier) AS id) AS s ON t.id = s.id WHEN MATCHED THEN UPDATE SET name = DEFAULT WHEN NOT MATCHED THEN INSERT DEFAULT VALUES", "@id:uuid w"},
+	{":exec MERGE app.users AS t USING (SELECT u.id, x.title FROM app.users u CROSS APPLY (SELECT TOP 1 p.title FROM app.posts p WHERE p.author_id = u.id ORDER BY p.id DESC) x WHERE u.tenant_id = @scope.tenant_id) AS s ON t.id = s.id WHEN MATCHED AND t.tenant_id = @scope.tenant_id THEN UPDATE SET display_name = LEFT(s.title, 80)", "@scope.tenant_id w"},
+	// A VALUES list in FROM names its columns; several rows take their
+	// common type.
+	{"SELECT v.a, v.b FROM (VALUES (1, N'x'), (2.5, NULL)) AS v (a, b)", "a:decimal b:text?"},
+	{"SELECT u.id, v.n FROM app.users u CROSS APPLY (VALUES (u.email), (u.display_name)) AS v (n) ORDER BY v.n", "id:int64 n:varchar?"},
+	{"SELECT v.a FROM (VALUES (1)) AS v (a) WHERE v.a = @a", "@a:int32 a:int32"},
 	{":exec DELETE FROM app.post_tags WHERE post_id = @post", "@post:int64 w"},
 	{":exec DELETE TOP (10) app.post_tags", "w"},
 	{"DELETE FROM app.tags OUTPUT deleted.id WHERE name = @name", "@name:varchar id:int64 w"},

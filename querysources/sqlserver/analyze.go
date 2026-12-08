@@ -39,6 +39,9 @@ type analyzer struct {
 	// Set by a statement that writes or a call of a volatile function
 	// (§17.2, §22).
 	writes bool
+	// Set by a MERGE, which SQL Server runs only with its closing
+	// semicolon.
+	merging bool
 }
 
 // param is a parameter and the type the statement gives it. A type from a
@@ -119,6 +122,8 @@ type scope struct {
 	grouped bool
 	// The result columns, which ORDER BY may name.
 	outputs []column
+	// The scope is a MERGE's OUTPUT, which may read $action.
+	action bool
 }
 
 // cte finds a CTE in scope; one being typed is there as nil.
@@ -144,6 +149,8 @@ func (a *analyzer) statement(n stmt, parent *scope) ([]column, error) {
 		return a.update(s, parent)
 	case *deleteStmt:
 		return a.delete(s, parent)
+	case *mergeStmt:
+		return a.merge(s, parent)
 	}
 	u := n.(*unsupported)
 	return nil, a.errAt("query-unsupported", u.off, "%s", u.msg)
@@ -510,11 +517,55 @@ func (a *analyzer) fromItem(f from, sc *scope) ([]*rel, error) {
 			}
 		}
 		return []*rel{{name: x.alias, cols: cols}}, nil
+	case *valuesRef:
+		cols, err := a.values(x, &scope{parent: sc.parent})
+		if err != nil {
+			return nil, err
+		}
+		return []*rel{{name: x.alias, cols: cols}}, nil
 	case *join:
 		return a.join(x, sc)
 	}
 	u := f.(*unsupported)
 	return nil, a.errAt("query-unsupported", u.off, "%s", u.msg)
+}
+
+// values types a VALUES list in FROM. A column of one row is its value,
+// whose type, like a SELECT's, its use may still decide; a column of
+// several rows takes their common type, and is nullable when any row's
+// value is.
+func (a *analyzer) values(v *valuesRef, sc *scope) ([]column, error) {
+	rows := make([][]value, len(v.rows))
+	for i, row := range v.rows {
+		if len(row) != len(v.cols) {
+			return nil, a.errAt("query-unsupported", row[0].at(), "a row of %s has %d values for %d columns", v.alias, len(row), len(v.cols))
+		}
+		for _, n := range row {
+			x, err := a.expr(n, sc)
+			if err != nil {
+				return nil, err
+			}
+			x.positional = false
+			rows[i] = append(rows[i], x)
+		}
+	}
+	cols := make([]column, len(v.cols))
+	for j, nm := range v.cols {
+		cols[j] = column{name: nm, v: rows[0][j], off: v.off}
+		if len(rows) == 1 {
+			continue
+		}
+		vs := make([]value, len(rows))
+		for i := range rows {
+			vs[i] = rows[i][j]
+		}
+		vs, t, err := a.commonValues(vs, v.off)
+		if err != nil {
+			return nil, err
+		}
+		cols[j].v = value{typ: t, nullable: !nonnull(vs...), annotated: anyAnnotated(vs...)}
+	}
+	return cols, nil
 }
 
 // join types a join. An outer join makes the relations on its nullable
@@ -622,21 +673,9 @@ func (a *analyzer) insert(s *insertStmt, parent *scope) ([]column, error) {
 	if err != nil {
 		return nil, err
 	}
-	var cols []column
-	for _, c := range target.cols {
-		if c.v.col.GetGeneration() == nil && !identity(c.v.col) {
-			cols = append(cols, c)
-		}
-	}
-	if len(s.cols) > 0 {
-		cols = nil
-		for _, n := range s.cols {
-			c, err := a.targetColumn(target, n)
-			if err != nil {
-				return nil, err
-			}
-			cols = append(cols, c)
-		}
+	cols, err := a.insertColumns(target, s.cols)
+	if err != nil {
+		return nil, err
 	}
 	for _, row := range s.values {
 		if len(row) != len(cols) {
@@ -662,7 +701,29 @@ func (a *analyzer) insert(s *insertStmt, parent *scope) ([]column, error) {
 			}
 		}
 	}
-	return a.output(s.output, target, []string{"inserted"}, &scope{parent: sc})
+	return a.output(s.output, changed(target, &scope{parent: sc}, "inserted"))
+}
+
+// insertColumns returns the columns an INSERT writes: those it names, or
+// every column it can write.
+func (a *analyzer) insertColumns(target *rel, names []name) ([]column, error) {
+	var cols []column
+	if len(names) == 0 {
+		for _, c := range target.cols {
+			if c.v.col.GetGeneration() == nil && !identity(c.v.col) {
+				cols = append(cols, c)
+			}
+		}
+		return cols, nil
+	}
+	for _, n := range names {
+		c, err := a.targetColumn(target, n)
+		if err != nil {
+			return nil, err
+		}
+		cols = append(cols, c)
+	}
+	return cols, nil
 }
 
 // assignValue types a value written to column c: DEFAULT, or an
@@ -698,16 +759,22 @@ func (a *analyzer) set(list []assign, sc *scope, target *rel) error {
 	return nil
 }
 
-// output types a write's OUTPUT clause, which reads the rows the write
-// changed as inserted and deleted, and the write's other relations, and
-// returns its columns, or nil without one.
-func (a *analyzer) output(items []*resultCol, target *rel, names []string, sc *scope) ([]column, error) {
-	if items == nil {
-		return nil, nil
-	}
+// changed returns the scope of a write's OUTPUT clause: the write's other
+// relations, in sc, and the rows it changed, as names, such as inserted
+// and deleted.
+func changed(target *rel, sc *scope, names ...string) *scope {
 	out := &scope{parent: sc.parent, rels: slices.Clone(sc.rels)}
 	for _, n := range names {
 		out.rels = append(out.rels, &rel{name: n, cols: target.cols, qualified: true})
+	}
+	return out
+}
+
+// output types a write's OUTPUT clause in its scope, out, and returns its
+// columns, or nil without one.
+func (a *analyzer) output(items []*resultCol, out *scope) ([]column, error) {
+	if items == nil {
+		return nil, nil
 	}
 	for _, it := range items {
 		if it.star && it.table == "" {
@@ -737,7 +804,7 @@ func (a *analyzer) update(s *updateStmt, parent *scope) ([]column, error) {
 	if err := a.condition(s.where, inner); err != nil {
 		return nil, err
 	}
-	return a.output(s.output, target, []string{"inserted", "deleted"}, inner)
+	return a.output(s.output, changed(target, inner, "inserted", "deleted"))
 }
 
 // delete types a DELETE, which may read other tables with FROM.
@@ -757,7 +824,7 @@ func (a *analyzer) delete(s *deleteStmt, parent *scope) ([]column, error) {
 	if err := a.condition(s.where, inner); err != nil {
 		return nil, err
 	}
-	return a.output(s.output, target, []string{"deleted"}, inner)
+	return a.output(s.output, changed(target, inner, "deleted"))
 }
 
 // position reads an integer literal's value, for ORDER BY 1.

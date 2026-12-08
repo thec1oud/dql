@@ -9,7 +9,7 @@ import (
 	"github.com/thec1oud/dql/querysources/sqlserver/grammar"
 )
 
-const onlyDML = "only SELECT, INSERT, UPDATE and DELETE statements are supported in query files"
+const onlyDML = "only SELECT, INSERT, UPDATE, DELETE and MERGE statements are supported in query files"
 
 // batch reads a batch's statements; a GO, a batch-level statement such as
 // CREATE PROCEDURE, and EXECUTE are unsupported ones.
@@ -49,7 +49,7 @@ func (lw *lowerer) dml(d grammar.IDml_clauseContext) stmt {
 	case d.Delete_statement() != nil:
 		return lw.delete(d.Delete_statement())
 	}
-	return &unsupported{pos: lw.pos(d), msg: "MERGE is not supported in query files yet; write the INSERT and UPDATE it would run"}
+	return lw.merge(d.Merge_statement())
 }
 
 func (lw *lowerer) with(w grammar.IWith_expressionContext) []*cte {
@@ -343,9 +343,11 @@ func (lw *lowerer) tableItem(t grammar.ITable_source_itemContext) from {
 		return ref
 	case t.Derived_table() != nil:
 		d := t.Derived_table()
-		if len(d.AllSubquery()) != 1 || d.LR_BRACKET() != nil {
-			return &unsupported{pos: lw.pos(d), msg: "a VALUES list or a UNION of subqueries in parentheses is not supported in FROM in query files; write one SELECT"}
+		if v := d.Table_value_constructor(); v != nil {
+			return lw.values(t, v)
 		}
+		// The grammar's other form, a UNION ALL of subqueries in
+		// parentheses, never parses: its text reads as one subquery first.
 		sel := lw.selectStmt(d.Subquery(0).Select_statement())
 		s, ok := sel.(*selectStmt)
 		if !ok {
@@ -362,6 +364,22 @@ func (lw *lowerer) tableItem(t grammar.ITable_source_itemContext) from {
 		return lw.tableSource(t.Table_source())
 	}
 	return &unsupported{pos: lw.pos(t), msg: "only tables, views and subqueries are supported in FROM in query files"}
+}
+
+// values reads a VALUES list in FROM, which names its columns.
+func (lw *lowerer) values(t grammar.ITable_source_itemContext, v grammar.ITable_value_constructorContext) from {
+	l := t.Column_alias_list()
+	if l == nil {
+		return &unsupported{pos: lw.pos(t), msg: "a VALUES list in FROM names its columns, as in (VALUES (1, 2)) AS v (a, b)"}
+	}
+	out := &valuesRef{pos: lw.pos(t), alias: tableAlias(t.As_table_alias())}
+	for _, a := range l.AllColumn_alias() {
+		out.cols = append(out.cols, columnAlias(a))
+	}
+	for _, row := range v.AllExpression_list_() {
+		out.rows = append(out.rows, lw.exprs(row))
+	}
+	return out
 }
 
 // tableRef reads a table's name. A server or database qualifier is kept as
@@ -535,6 +553,90 @@ func (lw *lowerer) delete(s grammar.IDelete_statementContext) stmt {
 	return out
 }
 
+// merge reads a MERGE. Its table hints, such as HOLDLOCK, and OPTION do
+// not change what it returns.
+func (lw *lowerer) merge(s grammar.IMerge_statementContext) stmt {
+	out := &mergeStmt{pos: lw.pos(s), with: lw.with(s.With_expression())}
+	var u *unsupported
+	if out.top, u = lw.writeTop(s.TOP(), s.Expression(), s.PERCENT()); u != nil {
+		return u
+	}
+	if out.table, u = lw.ddlTable(s.Ddl_object()); u != nil {
+		return u
+	}
+	out.table.alias = tableAlias(s.As_table_alias())
+	out.source = lw.tableSources(s.Table_sources())
+	out.on = lw.cond(s.Search_condition())
+	for _, w := range s.AllWhen_matches() {
+		cs, u := lw.whens(w)
+		if u != nil {
+			return u
+		}
+		out.clauses = append(out.clauses, cs...)
+	}
+	if out.output, u = lw.output(s.Output_clause()); u != nil {
+		return u
+	}
+	return out
+}
+
+// whens reads a run of a MERGE's WHEN clauses, word by word: WHEN starts
+// a clause, NOT and SOURCE say which rows it takes, and the condition and
+// the action follow.
+func (lw *lowerer) whens(w grammar.IWhen_matchesContext) ([]*mergeClause, *unsupported) {
+	var (
+		out []*mergeClause
+		c   *mergeClause
+	)
+	for _, k := range w.GetChildren() {
+		switch k := k.(type) {
+		case antlr.TerminalNode:
+			switch k.GetSymbol().GetTokenType() {
+			case grammar.TSqlLexerWHEN:
+				c = &mergeClause{pos: lw.tokenPos(k)}
+				out = append(out, c)
+			case grammar.TSqlLexerNOT:
+				c.match = notMatched
+			case grammar.TSqlLexerSOURCE:
+				c.match = notMatchedBySource
+			}
+		case grammar.ISearch_conditionContext:
+			c.cond = lw.cond(k)
+		case grammar.IMerge_matchedContext:
+			if k.DELETE() != nil {
+				c.action = "DELETE"
+				continue
+			}
+			c.action = "UPDATE"
+			for _, el := range k.AllUpdate_elem_merge() {
+				if el.LOCAL_ID() != nil || el.Full_column_name() == nil {
+					return nil, &unsupported{pos: lw.pos(el), msg: "a MERGE's UPDATE sets columns in query files, not variables or a method's result"}
+				}
+				col := el.Full_column_name()
+				a := assign{col: name{pos: lw.pos(col), text: ident(col.GetColumn_name())}, e: lw.expr(el.Expression())}
+				if op := el.Assignment_operator(); op != nil {
+					a.op = op.GetText()
+				}
+				c.sets = append(c.sets, a)
+			}
+		case grammar.IMerge_not_matchedContext:
+			c.action = "INSERT"
+			if l := k.Column_name_list(); l != nil {
+				for _, id := range l.AllId_() {
+					c.cols = append(c.cols, name{pos: lw.pos(id), text: ident(id)})
+				}
+			}
+			if v := k.Table_value_constructor(); v != nil {
+				if rows := v.AllExpression_list_(); len(rows) > 1 {
+					return nil, &unsupported{pos: lw.pos(rows[1]), msg: "a MERGE's INSERT writes one row; give it one VALUES list"}
+				}
+				c.values = lw.exprs(v.Expression_list_(0))
+			}
+		}
+	}
+	return out, nil
+}
+
 // cond reads a search condition.
 func (lw *lowerer) cond(c grammar.ISearch_conditionContext) expr {
 	var x expr
@@ -623,6 +725,8 @@ func (lw *lowerer) expr(e grammar.IExpressionContext) expr {
 		return &unary{pos: at, op: op, x: lw.expr(u.Expression())}
 	case e.GetOp() != nil:
 		return &binary{pos: at, op: e.GetOp().GetText(), l: lw.expr(e.Expression(0)), r: lw.expr(e.Expression(1))}
+	case e.DOLLAR_ACTION() != nil:
+		return &mergeAction{pos: at}
 	case e.Time_zone() != nil:
 		return &unsupported{pos: at, msg: "AT TIME ZONE is not supported in query files; use SWITCHOFFSET or TODATETIMEOFFSET"}
 	}

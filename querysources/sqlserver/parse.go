@@ -50,15 +50,16 @@ type lowerer struct {
 // with SLL, which is fast and right for almost every statement; one it
 // cannot parse is parsed again with full LL, whose errors are the
 // grammar's. A query file leaves out the statement's closing semicolon,
-// which MERGE must have, so a statement that ends too early is parsed
-// once more with one.
+// which MERGE must have, so a statement that does not parse is parsed
+// once more with one. The grammar may report a MERGE without it as
+// wrong before its end, as at a last OUTPUT column with no alias.
 func parse(r *rewritten) ([]stmt, error) {
 	text := r.text
 	tree, l := parseWith(text, antlr.PredictionModeSLL)
 	if l.failed {
 		tree, l = parseWith(text, antlr.PredictionModeLL)
 	}
-	if l.failed && l.eof {
+	if l.failed {
 		if t, sl := parseWith(text+";", antlr.PredictionModeLL); !sl.failed {
 			tree, l = t, sl
 		}
