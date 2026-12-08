@@ -29,6 +29,25 @@ func decodeAuthorPostCountsRow(r dql.Row) (AuthorPostCountsRow, error) {
 	return out, d.Err()
 }
 
+// LatestPostsRow is a row of query LatestPosts (§17.3).
+type LatestPostsRow struct {
+	AuthorID    int64
+	Email       string
+	LatestTitle *string
+	Posts       int32
+}
+
+// decodeLatestPostsRow decodes r, a row of query LatestPosts, as decoders of shapes do (§13).
+func decodeLatestPostsRow(r dql.Row) (LatestPostsRow, error) {
+	d := dql.NewDecoder("LatestPosts", r, 4)
+	var out LatestPostsRow
+	out.AuthorID = dql.Field(d, 0, "author_id", "", dql.Int[int64])
+	out.Email = dql.Field(d, 1, "email", "", dql.String)
+	out.LatestTitle = dql.Nullable(d, 2, "latest_title", dql.String)
+	out.Posts = dql.Field(d, 3, "posts", "", dql.Int[int32])
+	return out, d.Err()
+}
+
 // SearchUsersRow is a row of query SearchUsers (§17.3).
 type SearchUsersRow struct {
 	ID          int64
@@ -41,6 +60,40 @@ func decodeSearchUsersRow(r dql.Row) (SearchUsersRow, error) {
 	var out SearchUsersRow
 	out.ID = dql.Field(d, 0, "id", "", dql.Int[int64])
 	out.DisplayName = dql.Nullable(d, 1, "display_name", dql.String)
+	return out, d.Err()
+}
+
+// SetPostTagsRow is a row of query SetPostTags (§17.3).
+type SetPostTagsRow struct {
+	Action  string
+	Added   *int64
+	Removed *int64
+}
+
+// decodeSetPostTagsRow decodes r, a row of query SetPostTags, as decoders of shapes do (§13).
+func decodeSetPostTagsRow(r dql.Row) (SetPostTagsRow, error) {
+	d := dql.NewDecoder("SetPostTags", r, 3)
+	var out SetPostTagsRow
+	out.Action = dql.Field(d, 0, "action", "", dql.String)
+	out.Added = dql.Nullable(d, 1, "added", dql.Int[int64])
+	out.Removed = dql.Nullable(d, 2, "removed", dql.Int[int64])
+	return out, d.Err()
+}
+
+// UpsertTagRow is a row of query UpsertTag (§17.3).
+type UpsertTagRow struct {
+	Action string
+	ID     int64
+	Name   string
+}
+
+// decodeUpsertTagRow decodes r, a row of query UpsertTag, as decoders of shapes do (§13).
+func decodeUpsertTagRow(r dql.Row) (UpsertTagRow, error) {
+	d := dql.NewDecoder("UpsertTag", r, 3)
+	var out UpsertTagRow
+	out.Action = dql.Field(d, 0, "action", "", dql.String)
+	out.ID = dql.Field(d, 1, "id", "", dql.Int[int64])
+	out.Name = dql.Field(d, 2, "name", "", dql.String)
 	return out, d.Err()
 }
 
@@ -59,10 +112,55 @@ func decodeUsersByEmailRow(r dql.Row) (UsersByEmailRow, error) {
 	return out, d.Err()
 }
 
+// ReadQuerier reads through the query files' queries on the DB handles (§17, §26.3).
+type ReadQuerier interface {
+}
+
+// Querier reads and writes through the query files' queries on the DB handles (§17, §26.3).
+type Querier interface {
+	ReadQuerier
+	SetPostTags(ctx context.Context, post int64, tags []int64) ([]SetPostTagsRow, error)
+	UpsertTag(ctx context.Context, name string) (UpsertTagRow, error)
+}
+
+// queries implements Querier; w is nil on a read transaction, whose
+// handle holds it as a ReadQuerier.
+type queries struct {
+	h dql.Reader
+	w dql.Writer
+}
+
+// SetPostTags runs query SetPostTags of queries.sql:58 (§17).
+func (q queries) SetPostTags(ctx context.Context, post int64, tags []int64) ([]SetPostTagsRow, error) {
+	st := dql.Statement{
+		Query:   "SetPostTags",
+		Catalog: "shop",
+		Kind:    "merge",
+		SQL:     "MERGE app.post_tags WITH (HOLDLOCK) AS t\nUSING (SELECT @p1 AS post_id, id AS tag_id FROM app.tags WHERE id IN (SELECT [v] FROM OPENJSON(@p2) WITH ([v] bigint '$'))) AS s\nON t.post_id = s.post_id AND t.tag_id = s.tag_id\nWHEN NOT MATCHED THEN INSERT (post_id, tag_id) VALUES (s.post_id, s.tag_id)\nWHEN NOT MATCHED BY SOURCE AND t.post_id = @p1 THEN DELETE\nOUTPUT $action AS action, inserted.tag_id AS added, deleted.tag_id AS removed;",
+		Args:    []any{post, tags},
+		Writes:  true,
+	}
+	return dql.AllOf(ctx, q.w, st, decodeSetPostTagsRow)
+}
+
+// UpsertTag runs query UpsertTag of queries.sql:48 (§17).
+func (q queries) UpsertTag(ctx context.Context, name string) (UpsertTagRow, error) {
+	st := dql.Statement{
+		Query:   "UpsertTag",
+		Catalog: "shop",
+		Kind:    "merge",
+		SQL:     "MERGE app.tags WITH (HOLDLOCK) AS t\nUSING (VALUES (@p1)) AS s (name)\nON t.name = s.name\nWHEN MATCHED THEN UPDATE SET name = s.name\nWHEN NOT MATCHED THEN INSERT (name) VALUES (s.name)\nOUTPUT $action AS action, inserted.id, inserted.name;",
+		Args:    []any{name},
+		Writes:  true,
+	}
+	return dql.OneOf(ctx, q.w, st, decodeUpsertTagRow)
+}
+
 // UserScopedReadQuerier reads through the query files' queries on the UserScoped handles (§17, §26.3).
 type UserScopedReadQuerier interface {
 	AuthorPostCounts(ctx context.Context) ([]AuthorPostCountsRow, error)
 	GetUserByEmail(ctx context.Context, email string) (UserFull, error)
+	LatestPosts(ctx context.Context) ([]LatestPostsRow, error)
 	SearchUsers(ctx context.Context, lim int64, name string) ([]SearchUsersRow, error)
 	UsersByEmail(ctx context.Context, emails []string) ([]UsersByEmailRow, error)
 }
@@ -70,7 +168,10 @@ type UserScopedReadQuerier interface {
 // UserScopedQuerier reads and writes through the query files' queries on the UserScoped handles (§17, §26.3).
 type UserScopedQuerier interface {
 	UserScopedReadQuerier
+	BumpVersions(ctx context.Context, emails []string) (int64, error)
 	RenameUser(ctx context.Context, displayName *string, id int64, version int32) (int64, error)
+	SetPostTags(ctx context.Context, post int64, tags []int64) ([]SetPostTagsRow, error)
+	UpsertTag(ctx context.Context, name string) (UpsertTagRow, error)
 }
 
 // userScopedQueries implements UserScopedQuerier; w is nil on a read transaction, whose
@@ -95,6 +196,20 @@ func (q userScopedQueries) AuthorPostCounts(ctx context.Context) ([]AuthorPostCo
 	return dql.AllOf(ctx, q.h, st, decodeAuthorPostCountsRow)
 }
 
+// BumpVersions runs query BumpVersions of queries.sql:68 (§17).
+func (q userScopedQueries) BumpVersions(ctx context.Context, emails []string) (int64, error) {
+	st := dql.Statement{
+		Query:   "BumpVersions",
+		Catalog: "shop",
+		Kind:    "merge",
+		SQL:     "MERGE app.users AS t\nUSING (SELECT id FROM app.users WHERE tenant_id = @p2 AND email IN (SELECT [v] FROM OPENJSON(@p1) WITH ([v] nvarchar(320) COLLATE SQL_Latin1_General_CP1_CI_AS '$'))) AS s\nON t.id = s.id\nWHEN MATCHED THEN UPDATE SET version = t.version + 1;",
+		Args:    []any{emails, q.scope.TenantID},
+		Types:   []string{"", "sys.uniqueidentifier"},
+		Writes:  true,
+	}
+	return dql.Exec(ctx, q.w, st)
+}
+
 // GetUserByEmail runs query GetUserByEmail of queries.sql:7 (§17).
 func (q userScopedQueries) GetUserByEmail(ctx context.Context, email string) (UserFull, error) {
 	st := dql.Statement{
@@ -106,6 +221,19 @@ func (q userScopedQueries) GetUserByEmail(ctx context.Context, email string) (Us
 		Types:   []string{"", "sys.uniqueidentifier"},
 	}
 	return dql.OneOf(ctx, q.h, st, DecodeUserFull)
+}
+
+// LatestPosts runs query LatestPosts of queries.sql:38 (§17).
+func (q userScopedQueries) LatestPosts(ctx context.Context) ([]LatestPostsRow, error) {
+	st := dql.Statement{
+		Query:   "LatestPosts",
+		Catalog: "shop",
+		Kind:    "select",
+		SQL:     "SELECT u.id AS author_id, u.email, x.title AS latest_title, c.posts\nFROM app.users u\nOUTER APPLY (SELECT TOP 1 p.title FROM app.posts p WHERE p.author_id = u.id ORDER BY p.id DESC) x\nCROSS APPLY (SELECT count(*) AS posts FROM app.posts p WHERE p.author_id = u.id) c\nWHERE u.tenant_id = @p1\nORDER BY u.id",
+		Args:    []any{q.scope.TenantID},
+		Types:   []string{"sys.uniqueidentifier"},
+	}
+	return dql.AllOf(ctx, q.h, st, decodeLatestPostsRow)
 }
 
 // RenameUser runs query RenameUser of queries.sql:33 (§17).
@@ -135,6 +263,32 @@ func (q userScopedQueries) SearchUsers(ctx context.Context, lim int64, name stri
 	return dql.AllOf(ctx, q.h, st, decodeSearchUsersRow)
 }
 
+// SetPostTags runs query SetPostTags of queries.sql:58 (§17).
+func (q userScopedQueries) SetPostTags(ctx context.Context, post int64, tags []int64) ([]SetPostTagsRow, error) {
+	st := dql.Statement{
+		Query:   "SetPostTags",
+		Catalog: "shop",
+		Kind:    "merge",
+		SQL:     "MERGE app.post_tags WITH (HOLDLOCK) AS t\nUSING (SELECT @p1 AS post_id, id AS tag_id FROM app.tags WHERE id IN (SELECT [v] FROM OPENJSON(@p2) WITH ([v] bigint '$'))) AS s\nON t.post_id = s.post_id AND t.tag_id = s.tag_id\nWHEN NOT MATCHED THEN INSERT (post_id, tag_id) VALUES (s.post_id, s.tag_id)\nWHEN NOT MATCHED BY SOURCE AND t.post_id = @p1 THEN DELETE\nOUTPUT $action AS action, inserted.tag_id AS added, deleted.tag_id AS removed;",
+		Args:    []any{post, tags},
+		Writes:  true,
+	}
+	return dql.AllOf(ctx, q.w, st, decodeSetPostTagsRow)
+}
+
+// UpsertTag runs query UpsertTag of queries.sql:48 (§17).
+func (q userScopedQueries) UpsertTag(ctx context.Context, name string) (UpsertTagRow, error) {
+	st := dql.Statement{
+		Query:   "UpsertTag",
+		Catalog: "shop",
+		Kind:    "merge",
+		SQL:     "MERGE app.tags WITH (HOLDLOCK) AS t\nUSING (VALUES (@p1)) AS s (name)\nON t.name = s.name\nWHEN MATCHED THEN UPDATE SET name = s.name\nWHEN NOT MATCHED THEN INSERT (name) VALUES (s.name)\nOUTPUT $action AS action, inserted.id, inserted.name;",
+		Args:    []any{name},
+		Writes:  true,
+	}
+	return dql.OneOf(ctx, q.w, st, decodeUpsertTagRow)
+}
+
 // UsersByEmail runs query UsersByEmail of queries.sql:21 (§17).
 func (q userScopedQueries) UsersByEmail(ctx context.Context, emails []string) ([]UsersByEmailRow, error) {
 	st := dql.Statement{
@@ -152,6 +306,7 @@ func (q userScopedQueries) UsersByEmail(ctx context.Context, emails []string) ([
 type UnscopedReadQuerier interface {
 	AuthorPostCounts(ctx context.Context, scope UserScope) ([]AuthorPostCountsRow, error)
 	GetUserByEmail(ctx context.Context, scope UserScope, email string) (UserFull, error)
+	LatestPosts(ctx context.Context, scope UserScope) ([]LatestPostsRow, error)
 	SearchUsers(ctx context.Context, scope UserScope, lim int64, name string) ([]SearchUsersRow, error)
 	UsersByEmail(ctx context.Context, scope UserScope, emails []string) ([]UsersByEmailRow, error)
 }
@@ -159,7 +314,10 @@ type UnscopedReadQuerier interface {
 // UnscopedQuerier reads and writes through the query files' queries on the UnscopedDB handles (§17, §26.3).
 type UnscopedQuerier interface {
 	UnscopedReadQuerier
+	BumpVersions(ctx context.Context, scope UserScope, emails []string) (int64, error)
 	RenameUser(ctx context.Context, scope UserScope, displayName *string, id int64, version int32) (int64, error)
+	SetPostTags(ctx context.Context, post int64, tags []int64) ([]SetPostTagsRow, error)
+	UpsertTag(ctx context.Context, name string) (UpsertTagRow, error)
 }
 
 // unscopedQueries implements UnscopedQuerier; w is nil on a read transaction, whose
@@ -183,6 +341,20 @@ func (q unscopedQueries) AuthorPostCounts(ctx context.Context, scope UserScope) 
 	return dql.AllOf(ctx, q.h, st, decodeAuthorPostCountsRow)
 }
 
+// BumpVersions runs query BumpVersions of queries.sql:68 (§17).
+func (q unscopedQueries) BumpVersions(ctx context.Context, scope UserScope, emails []string) (int64, error) {
+	st := dql.Statement{
+		Query:   "BumpVersions",
+		Catalog: "shop",
+		Kind:    "merge",
+		SQL:     "MERGE app.users AS t\nUSING (SELECT id FROM app.users WHERE tenant_id = @p2 AND email IN (SELECT [v] FROM OPENJSON(@p1) WITH ([v] nvarchar(320) COLLATE SQL_Latin1_General_CP1_CI_AS '$'))) AS s\nON t.id = s.id\nWHEN MATCHED THEN UPDATE SET version = t.version + 1;",
+		Args:    []any{emails, scope.TenantID},
+		Types:   []string{"", "sys.uniqueidentifier"},
+		Writes:  true,
+	}
+	return dql.Exec(ctx, q.w, st)
+}
+
 // GetUserByEmail runs query GetUserByEmail of queries.sql:7 (§17).
 func (q unscopedQueries) GetUserByEmail(ctx context.Context, scope UserScope, email string) (UserFull, error) {
 	st := dql.Statement{
@@ -194,6 +366,19 @@ func (q unscopedQueries) GetUserByEmail(ctx context.Context, scope UserScope, em
 		Types:   []string{"", "sys.uniqueidentifier"},
 	}
 	return dql.OneOf(ctx, q.h, st, DecodeUserFull)
+}
+
+// LatestPosts runs query LatestPosts of queries.sql:38 (§17).
+func (q unscopedQueries) LatestPosts(ctx context.Context, scope UserScope) ([]LatestPostsRow, error) {
+	st := dql.Statement{
+		Query:   "LatestPosts",
+		Catalog: "shop",
+		Kind:    "select",
+		SQL:     "SELECT u.id AS author_id, u.email, x.title AS latest_title, c.posts\nFROM app.users u\nOUTER APPLY (SELECT TOP 1 p.title FROM app.posts p WHERE p.author_id = u.id ORDER BY p.id DESC) x\nCROSS APPLY (SELECT count(*) AS posts FROM app.posts p WHERE p.author_id = u.id) c\nWHERE u.tenant_id = @p1\nORDER BY u.id",
+		Args:    []any{scope.TenantID},
+		Types:   []string{"sys.uniqueidentifier"},
+	}
+	return dql.AllOf(ctx, q.h, st, decodeLatestPostsRow)
 }
 
 // RenameUser runs query RenameUser of queries.sql:33 (§17).
@@ -221,6 +406,32 @@ func (q unscopedQueries) SearchUsers(ctx context.Context, scope UserScope, lim i
 		Types:   []string{"", "", "sys.uniqueidentifier"},
 	}
 	return dql.AllOf(ctx, q.h, st, decodeSearchUsersRow)
+}
+
+// SetPostTags runs query SetPostTags of queries.sql:58 (§17).
+func (q unscopedQueries) SetPostTags(ctx context.Context, post int64, tags []int64) ([]SetPostTagsRow, error) {
+	st := dql.Statement{
+		Query:   "SetPostTags",
+		Catalog: "shop",
+		Kind:    "merge",
+		SQL:     "MERGE app.post_tags WITH (HOLDLOCK) AS t\nUSING (SELECT @p1 AS post_id, id AS tag_id FROM app.tags WHERE id IN (SELECT [v] FROM OPENJSON(@p2) WITH ([v] bigint '$'))) AS s\nON t.post_id = s.post_id AND t.tag_id = s.tag_id\nWHEN NOT MATCHED THEN INSERT (post_id, tag_id) VALUES (s.post_id, s.tag_id)\nWHEN NOT MATCHED BY SOURCE AND t.post_id = @p1 THEN DELETE\nOUTPUT $action AS action, inserted.tag_id AS added, deleted.tag_id AS removed;",
+		Args:    []any{post, tags},
+		Writes:  true,
+	}
+	return dql.AllOf(ctx, q.w, st, decodeSetPostTagsRow)
+}
+
+// UpsertTag runs query UpsertTag of queries.sql:48 (§17).
+func (q unscopedQueries) UpsertTag(ctx context.Context, name string) (UpsertTagRow, error) {
+	st := dql.Statement{
+		Query:   "UpsertTag",
+		Catalog: "shop",
+		Kind:    "merge",
+		SQL:     "MERGE app.tags WITH (HOLDLOCK) AS t\nUSING (VALUES (@p1)) AS s (name)\nON t.name = s.name\nWHEN MATCHED THEN UPDATE SET name = s.name\nWHEN NOT MATCHED THEN INSERT (name) VALUES (s.name)\nOUTPUT $action AS action, inserted.id, inserted.name;",
+		Args:    []any{name},
+		Writes:  true,
+	}
+	return dql.OneOf(ctx, q.w, st, decodeUpsertTagRow)
 }
 
 // UsersByEmail runs query UsersByEmail of queries.sql:21 (§17).

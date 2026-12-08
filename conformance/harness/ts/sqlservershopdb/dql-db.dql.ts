@@ -6,8 +6,8 @@
 
 import "./dql-version.dql.ts";
 import { type Executor, type RawReader, type RawWriter, type ReadTx, type TxOptions, type WriteTx, raw, rawWrite } from "@dql/runtime";
-import type { UnscopedQuerier, UnscopedReadQuerier, UserScopedQuerier, UserScopedReadQuerier } from "./dql-queries.dql.ts";
-import { PostTagsReads, PostTagsWrites, PostsReads, PostsUserScopedWrites, PostsWrites, ProfilesReads, ProfilesUserScopedWrites, ProfilesWrites, PublishedPostsReads, TagsReads, TagsWrites, TenantsReads, TenantsWrites, UnscopedQueries, UnscopedReadQueries, UserScopedQueries, UserScopedReadQueries, UsersReads, UsersUnscopedReads, UsersUnscopedWrites, UsersWrites } from "./dql-stores.dql.ts";
+import type { Querier, ReadQuerier, UnscopedQuerier, UnscopedReadQuerier, UserScopedQuerier, UserScopedReadQuerier } from "./dql-queries.dql.ts";
+import { PostTagsReads, PostTagsWrites, PostsReads, PostsUserScopedWrites, PostsWrites, ProfilesReads, ProfilesUserScopedWrites, ProfilesWrites, PublishedPostsReads, Queries, ReadQueries, TagsReads, TagsWrites, TenantsReads, TenantsWrites, UnscopedQueries, UnscopedReadQueries, UserScopedQueries, UserScopedReadQueries, UsersReads, UsersUnscopedReads, UsersUnscopedWrites, UsersWrites } from "./dql-stores.dql.ts";
 import type { PostsReadStore, PostsStore, PostsUserScopedStore } from "./post.dql.ts";
 import type { PostTagsReadStore, PostTagsStore } from "./post_tag.dql.ts";
 import type { ProfilesReadStore, ProfilesStore, ProfilesUserScopedStore } from "./profile.dql.ts";
@@ -26,6 +26,8 @@ export class Db {
   readonly publishedPosts: PublishedPostsReadStore;
   readonly tags: TagsStore;
   readonly tenants: TenantsStore;
+  /** queries runs the query files' queries (§17). */
+  readonly queries: Querier;
 
   constructor(executor: Executor) {
     this.executor = executor;
@@ -35,6 +37,7 @@ export class Db {
     this.publishedPosts = new PublishedPostsReads(executor);
     this.tags = new TagsWrites(executor);
     this.tenants = new TenantsWrites(executor);
+    this.queries = new Queries(executor);
   }
 
   /**
@@ -88,6 +91,8 @@ export class DbWriteTx {
   readonly publishedPosts: PublishedPostsReadStore;
   readonly tags: TagsStore;
   readonly tenants: TenantsStore;
+  /** queries runs the query files' queries (§17). */
+  readonly queries: Querier;
 
   constructor(tx: WriteTx) {
     this.tx = tx;
@@ -97,6 +102,7 @@ export class DbWriteTx {
     this.publishedPosts = new PublishedPostsReads(tx);
     this.tags = new TagsWrites(tx);
     this.tenants = new TenantsWrites(tx);
+    this.queries = new Queries(tx);
   }
 
   /**
@@ -134,6 +140,8 @@ export class DbReadTx {
   readonly publishedPosts: PublishedPostsReadStore;
   readonly tags: TagsReadStore;
   readonly tenants: TenantsReadStore;
+  /** queries runs the query files' queries (§17). */
+  readonly queries: ReadQuerier;
 
   constructor(tx: ReadTx) {
     this.tx = tx;
@@ -143,6 +151,7 @@ export class DbReadTx {
     this.publishedPosts = new PublishedPostsReads(tx);
     this.tags = new TagsReads(tx);
     this.tenants = new TenantsReads(tx);
+    this.queries = new ReadQueries(tx);
   }
 
   /**

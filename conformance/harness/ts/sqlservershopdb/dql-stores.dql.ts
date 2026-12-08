@@ -7,7 +7,7 @@
 import "./dql-version.dql.ts";
 import { type Args, type Assignment, type Builder, Consistency, NotFound, type Pred, type Query, type Reader, type Shape, type Statement, type Update, type Writer, allOf, and, arg, assign, atomic, count, execByKey, execute, exists, filtered, insertMany, list, newBuilder, not, oneOf, optionalOf, param, statementOf, throwIfIssues, use, versionedExec, versionedOne } from "@dql/runtime";
 import { fragments } from "./dql-fragments.dql.ts";
-import { type AuthorPostCountsRow, type SearchUsersRow, type UnscopedQuerier, type UnscopedReadQuerier, type UserScopedQuerier, type UserScopedReadQuerier, type UsersByEmailRow, decodeAuthorPostCountsRow, decodeSearchUsersRow, decodeUsersByEmailRow } from "./dql-queries.dql.ts";
+import { type AuthorPostCountsRow, type LatestPostsRow, type Querier, type ReadQuerier, type SearchUsersRow, type SetPostTagsRow, type UnscopedQuerier, type UnscopedReadQuerier, type UpsertTagRow, type UserScopedQuerier, type UserScopedReadQuerier, type UsersByEmailRow, decodeAuthorPostCountsRow, decodeLatestPostsRow, decodeSearchUsersRow, decodeSetPostTagsRow, decodeUpsertTagRow, decodeUsersByEmailRow } from "./dql-queries.dql.ts";
 import { shapes } from "./dql-select.dql.ts";
 import { type PostDraft, type PostDraftNested, type PostFull, type PostFullNested, type PostKey, type PostPartial, type PostPartialNested, type PostsReadStore, type PostsStore, type PostsTable, type PostsUserScopedStore, decodePostFull, posts, validatePostDraft, validatePostDraftNested, validatePostPartial, validatePostPartialNested } from "./post.dql.ts";
 import { type PostTagDraft, type PostTagDraftNested, type PostTagFull, type PostTagFullNested, type PostTagKey, type PostTagPartial, type PostTagsReadStore, type PostTagsStore, type PostTagsTable, decodePostTagFull, postTags, validatePostTagDraft, validatePostTagDraftNested, validatePostTagPartial } from "./post_tag.dql.ts";
@@ -2222,6 +2222,51 @@ export class UsersUnscopedWrites extends UsersUnscopedReads implements UsersUnsc
   }
 }
 
+/** ReadQueries implements ReadQuerier on a handle that reads. */
+export class ReadQueries implements ReadQuerier {
+  readonly h: Reader;
+
+  constructor(h: Reader) {
+    this.h = h;
+  }
+}
+
+/** Queries implements Querier on a handle that writes. */
+export class Queries extends ReadQueries implements Querier {
+  readonly w: Writer;
+
+  constructor(w: Writer) {
+    super(w);
+    this.w = w;
+  }
+
+  /** setPostTags runs query SetPostTags of queries.sql:58 (§17). */
+  async setPostTags(post: bigint, tags: readonly bigint[]): Promise<SetPostTagsRow[]> {
+    const st: Statement = {
+      query: "SetPostTags",
+      catalog: "shop",
+      kind: "merge",
+      sql: "MERGE app.post_tags WITH (HOLDLOCK) AS t\nUSING (SELECT @p1 AS post_id, id AS tag_id FROM app.tags WHERE id IN (SELECT [v] FROM OPENJSON(@p2) WITH ([v] bigint '$'))) AS s\nON t.post_id = s.post_id AND t.tag_id = s.tag_id\nWHEN NOT MATCHED THEN INSERT (post_id, tag_id) VALUES (s.post_id, s.tag_id)\nWHEN NOT MATCHED BY SOURCE AND t.post_id = @p1 THEN DELETE\nOUTPUT $action AS action, inserted.tag_id AS added, deleted.tag_id AS removed;",
+      args: [post, tags],
+      writes: true,
+    };
+    return allOf(this.w, st, decodeSetPostTagsRow);
+  }
+
+  /** upsertTag runs query UpsertTag of queries.sql:48 (§17). */
+  async upsertTag(name: string): Promise<UpsertTagRow> {
+    const st: Statement = {
+      query: "UpsertTag",
+      catalog: "shop",
+      kind: "merge",
+      sql: "MERGE app.tags WITH (HOLDLOCK) AS t\nUSING (VALUES (@p1)) AS s (name)\nON t.name = s.name\nWHEN MATCHED THEN UPDATE SET name = s.name\nWHEN NOT MATCHED THEN INSERT (name) VALUES (s.name)\nOUTPUT $action AS action, inserted.id, inserted.name;",
+      args: [name],
+      writes: true,
+    };
+    return oneOf(this.w, st, decodeUpsertTagRow);
+  }
+}
+
 /** UserScopedReadQueries implements UserScopedReadQuerier on a handle that reads. */
 export class UserScopedReadQueries implements UserScopedReadQuerier {
   readonly h: Reader;
@@ -2257,6 +2302,19 @@ export class UserScopedReadQueries implements UserScopedReadQuerier {
       types: ["", "sys.uniqueidentifier"],
     };
     return oneOf(this.h, st, decodeUserFull);
+  }
+
+  /** latestPosts runs query LatestPosts of queries.sql:38 (§17). */
+  async latestPosts(): Promise<LatestPostsRow[]> {
+    const st: Statement = {
+      query: "LatestPosts",
+      catalog: "shop",
+      kind: "select",
+      sql: "SELECT u.id AS author_id, u.email, x.title AS latest_title, c.posts\nFROM app.users u\nOUTER APPLY (SELECT TOP 1 p.title FROM app.posts p WHERE p.author_id = u.id ORDER BY p.id DESC) x\nCROSS APPLY (SELECT count(*) AS posts FROM app.posts p WHERE p.author_id = u.id) c\nWHERE u.tenant_id = @p1\nORDER BY u.id",
+      args: [this.scope.tenantId],
+      types: ["sys.uniqueidentifier"],
+    };
+    return allOf(this.h, st, decodeLatestPostsRow);
   }
 
   /** searchUsers runs query SearchUsers of queries.sql:27 (§17). */
@@ -2295,6 +2353,20 @@ export class UserScopedQueries extends UserScopedReadQueries implements UserScop
     this.w = w;
   }
 
+  /** bumpVersions runs query BumpVersions of queries.sql:68 (§17). */
+  async bumpVersions(emails: readonly string[]): Promise<number> {
+    const st: Statement = {
+      query: "BumpVersions",
+      catalog: "shop",
+      kind: "merge",
+      sql: "MERGE app.users AS t\nUSING (SELECT id FROM app.users WHERE tenant_id = @p2 AND email IN (SELECT [v] FROM OPENJSON(@p1) WITH ([v] nvarchar(320) COLLATE SQL_Latin1_General_CP1_CI_AS '$'))) AS s\nON t.id = s.id\nWHEN MATCHED THEN UPDATE SET version = t.version + 1;",
+      args: [emails, this.scope.tenantId],
+      types: ["", "sys.uniqueidentifier"],
+      writes: true,
+    };
+    return execute(this.w, st);
+  }
+
   /** renameUser runs query RenameUser of queries.sql:33 (§17). */
   async renameUser(displayName: string | null, id: bigint, version: number): Promise<number> {
     const st: Statement = {
@@ -2307,6 +2379,32 @@ export class UserScopedQueries extends UserScopedReadQueries implements UserScop
       writes: true,
     };
     return execute(this.w, st);
+  }
+
+  /** setPostTags runs query SetPostTags of queries.sql:58 (§17). */
+  async setPostTags(post: bigint, tags: readonly bigint[]): Promise<SetPostTagsRow[]> {
+    const st: Statement = {
+      query: "SetPostTags",
+      catalog: "shop",
+      kind: "merge",
+      sql: "MERGE app.post_tags WITH (HOLDLOCK) AS t\nUSING (SELECT @p1 AS post_id, id AS tag_id FROM app.tags WHERE id IN (SELECT [v] FROM OPENJSON(@p2) WITH ([v] bigint '$'))) AS s\nON t.post_id = s.post_id AND t.tag_id = s.tag_id\nWHEN NOT MATCHED THEN INSERT (post_id, tag_id) VALUES (s.post_id, s.tag_id)\nWHEN NOT MATCHED BY SOURCE AND t.post_id = @p1 THEN DELETE\nOUTPUT $action AS action, inserted.tag_id AS added, deleted.tag_id AS removed;",
+      args: [post, tags],
+      writes: true,
+    };
+    return allOf(this.w, st, decodeSetPostTagsRow);
+  }
+
+  /** upsertTag runs query UpsertTag of queries.sql:48 (§17). */
+  async upsertTag(name: string): Promise<UpsertTagRow> {
+    const st: Statement = {
+      query: "UpsertTag",
+      catalog: "shop",
+      kind: "merge",
+      sql: "MERGE app.tags WITH (HOLDLOCK) AS t\nUSING (VALUES (@p1)) AS s (name)\nON t.name = s.name\nWHEN MATCHED THEN UPDATE SET name = s.name\nWHEN NOT MATCHED THEN INSERT (name) VALUES (s.name)\nOUTPUT $action AS action, inserted.id, inserted.name;",
+      args: [name],
+      writes: true,
+    };
+    return oneOf(this.w, st, decodeUpsertTagRow);
   }
 }
 
@@ -2345,6 +2443,19 @@ export class UnscopedReadQueries implements UnscopedReadQuerier {
     return oneOf(this.h, st, decodeUserFull);
   }
 
+  /** latestPosts runs query LatestPosts of queries.sql:38 (§17). */
+  async latestPosts(scope: UserScope): Promise<LatestPostsRow[]> {
+    const st: Statement = {
+      query: "LatestPosts",
+      catalog: "shop",
+      kind: "select",
+      sql: "SELECT u.id AS author_id, u.email, x.title AS latest_title, c.posts\nFROM app.users u\nOUTER APPLY (SELECT TOP 1 p.title FROM app.posts p WHERE p.author_id = u.id ORDER BY p.id DESC) x\nCROSS APPLY (SELECT count(*) AS posts FROM app.posts p WHERE p.author_id = u.id) c\nWHERE u.tenant_id = @p1\nORDER BY u.id",
+      args: [scope.tenantId],
+      types: ["sys.uniqueidentifier"],
+    };
+    return allOf(this.h, st, decodeLatestPostsRow);
+  }
+
   /** searchUsers runs query SearchUsers of queries.sql:27 (§17). */
   async searchUsers(scope: UserScope, lim: bigint, name: string): Promise<SearchUsersRow[]> {
     const st: Statement = {
@@ -2381,6 +2492,20 @@ export class UnscopedQueries extends UnscopedReadQueries implements UnscopedQuer
     this.w = w;
   }
 
+  /** bumpVersions runs query BumpVersions of queries.sql:68 (§17). */
+  async bumpVersions(scope: UserScope, emails: readonly string[]): Promise<number> {
+    const st: Statement = {
+      query: "BumpVersions",
+      catalog: "shop",
+      kind: "merge",
+      sql: "MERGE app.users AS t\nUSING (SELECT id FROM app.users WHERE tenant_id = @p2 AND email IN (SELECT [v] FROM OPENJSON(@p1) WITH ([v] nvarchar(320) COLLATE SQL_Latin1_General_CP1_CI_AS '$'))) AS s\nON t.id = s.id\nWHEN MATCHED THEN UPDATE SET version = t.version + 1;",
+      args: [emails, scope.tenantId],
+      types: ["", "sys.uniqueidentifier"],
+      writes: true,
+    };
+    return execute(this.w, st);
+  }
+
   /** renameUser runs query RenameUser of queries.sql:33 (§17). */
   async renameUser(scope: UserScope, displayName: string | null, id: bigint, version: number): Promise<number> {
     const st: Statement = {
@@ -2393,6 +2518,32 @@ export class UnscopedQueries extends UnscopedReadQueries implements UnscopedQuer
       writes: true,
     };
     return execute(this.w, st);
+  }
+
+  /** setPostTags runs query SetPostTags of queries.sql:58 (§17). */
+  async setPostTags(post: bigint, tags: readonly bigint[]): Promise<SetPostTagsRow[]> {
+    const st: Statement = {
+      query: "SetPostTags",
+      catalog: "shop",
+      kind: "merge",
+      sql: "MERGE app.post_tags WITH (HOLDLOCK) AS t\nUSING (SELECT @p1 AS post_id, id AS tag_id FROM app.tags WHERE id IN (SELECT [v] FROM OPENJSON(@p2) WITH ([v] bigint '$'))) AS s\nON t.post_id = s.post_id AND t.tag_id = s.tag_id\nWHEN NOT MATCHED THEN INSERT (post_id, tag_id) VALUES (s.post_id, s.tag_id)\nWHEN NOT MATCHED BY SOURCE AND t.post_id = @p1 THEN DELETE\nOUTPUT $action AS action, inserted.tag_id AS added, deleted.tag_id AS removed;",
+      args: [post, tags],
+      writes: true,
+    };
+    return allOf(this.w, st, decodeSetPostTagsRow);
+  }
+
+  /** upsertTag runs query UpsertTag of queries.sql:48 (§17). */
+  async upsertTag(name: string): Promise<UpsertTagRow> {
+    const st: Statement = {
+      query: "UpsertTag",
+      catalog: "shop",
+      kind: "merge",
+      sql: "MERGE app.tags WITH (HOLDLOCK) AS t\nUSING (VALUES (@p1)) AS s (name)\nON t.name = s.name\nWHEN MATCHED THEN UPDATE SET name = s.name\nWHEN NOT MATCHED THEN INSERT (name) VALUES (s.name)\nOUTPUT $action AS action, inserted.id, inserted.name;",
+      args: [name],
+      writes: true,
+    };
+    return oneOf(this.w, st, decodeUpsertTagRow);
   }
 }
 
