@@ -4,8 +4,10 @@ import (
 	"context"
 	"iter"
 	"maps"
+	"reflect"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/thec1oud/dql/runtime/go/opt"
 )
@@ -148,13 +150,27 @@ func (b Builder[T, E]) Where(ps ...Pred[E]) Builder[T, E] {
 	return b
 }
 
-// OrderBy orders the rows by keys, after those of earlier calls.
+// OrderBy orders the rows by keys, after those of earlier calls. A key
+// whose expression an earlier key already orders by is left out, whatever
+// its direction: rows it would order are equal on it, and SQL Server
+// rejects an expression the ORDER BY lists twice.
 func (b Builder[T, E]) OrderBy(keys ...Order[E]) Builder[T, E] {
 	b.order = slices.Clone(b.order)
 	for _, k := range keys {
-		b.order = append(b.order, k.node)
+		if !slices.ContainsFunc(b.order, func(n Node) bool { return reflect.DeepEqual(orderExpr(n), orderExpr(k.node)) }) {
+			b.order = append(b.order, k.node)
+		}
 	}
 	return b
+}
+
+// orderExpr is the expression order key n orders by: the hole of an
+// order.* fragment, or n itself.
+func orderExpr(n Node) Node {
+	if u, ok := n.(Use); ok && strings.HasPrefix(u.Fragment, "order.") {
+		return u.Holes["0"]
+	}
+	return n
 }
 
 // Limit returns at most n rows.

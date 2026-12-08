@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -89,9 +90,18 @@ func (r *Run) Compare(out string) (Report, error) {
 			rep.Packages++
 			// A step that failed or met another result than expected is
 			// compared below; one the package could not run is skipped.
+			// A step that failed without an outcome is compared by its
+			// problem.
+			skipped, failed := map[string]bool{}, map[string]string{}
 			for _, p := range got.Problems {
+				step := problemStep.FindStringSubmatch(p)
 				if !strings.Contains(p, "unexpected error: ") && !strings.Contains(p, "want ") && !strings.Contains(p, "error class: ") {
 					rep.Skipped = append(rep.Skipped, fmt.Sprintf("seed %d on %s: %s", seed, d, p))
+					if step != nil {
+						skipped[step[1]] = true
+					}
+				} else if step != nil {
+					failed[step[1]] = p
 				}
 			}
 			fidelity, err := r.fidelity(seed, d)
@@ -104,12 +114,18 @@ func (r *Run) Compare(out string) (Report, error) {
 			}
 			for _, want := range ref.Outcomes {
 				g, ok := byStep[want.Step]
-				if !ok || same(want, g) {
+				if ok && same(want, g) || !ok && skipped[want.Step] {
 					continue
+				}
+				var gotValue any = map[string]any{"problem": "no outcome"}
+				if ok {
+					gotValue = compared(g)
+				} else if p, failed := failed[want.Step]; failed {
+					gotValue = map[string]any{"problem": p}
 				}
 				st := steps[must(index(want.Step))]
 				rep.Findings = append(rep.Findings, Finding{
-					Seed: seed, Dialect: d, Step: want.Step, Op: want.Op, Want: compared(want), Got: compared(g),
+					Seed: seed, Dialect: d, Step: want.Step, Op: want.Op, Want: compared(want), Got: gotValue,
 					Fragments: unexact(fragments(st), fidelity),
 				})
 				if st.Op != "select" {
@@ -120,6 +136,9 @@ func (r *Run) Compare(out string) (Report, error) {
 	}
 	return rep, nil
 }
+
+// problemStep finds the step a problem names, as harness.Run writes it.
+var problemStep = regexp.MustCompile(`\bstep (\d+)\b`)
 
 // index is the 0-based index of step, numbered from 1.
 func index(step string) (int, error) {

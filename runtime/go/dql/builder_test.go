@@ -112,6 +112,12 @@ func TestBuilderStatements(t *testing.T) {
 		{name: "with deleted without soft delete", b: b.WithDeleted(), want: `SELECT u."id" FROM "app"."users" u`, args: "[]"},
 		{name: "page", b: b.OrderBy(asc).OrderBy(desc).Limit(10).Offset(20),
 			want: `SELECT u."id" FROM "app"."users" u ORDER BY u."id" ASC, u."email" DESC LIMIT $1 OFFSET $2`, args: "[10 20]"},
+		// A key on an expression already ordered by is left out, whatever
+		// its direction or null placement.
+		{name: "repeated key", b: b.OrderBy(asc, desc).OrderBy(NewOrder[userE](Use{Fragment: "order.desc", Holes: map[string]Node{"0": Use{Fragment: "col.users.id"}}}), asc),
+			want: `SELECT u."id" FROM "app"."users" u ORDER BY u."id" ASC, u."email" DESC`, args: "[]"},
+		{name: "repeated expression", b: b.OrderBy(NewOrder[userE](Use{Fragment: "col.users.id"}), NewOrder[userE](Use{Fragment: "col.users.id"}), asc),
+			want: `SELECT u."id" FROM "app"."users" u ORDER BY u."id"`, args: "[]"},
 		{name: "distinct", b: b.Distinct(), want: `SELECT DISTINCT u."id" FROM "app"."users" u`, args: "[]"},
 		{name: "locks", b: b.ForUpdate().SkipLocked(), want: `SELECT u."id" FROM "app"."users" u FOR UPDATE SKIP LOCKED`, args: "[]"},
 		{name: "share", b: b.ForShare().NoWait(), want: `SELECT u."id" FROM "app"."users" u FOR SHARE NOWAIT`, args: "[]"},

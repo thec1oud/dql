@@ -54,7 +54,9 @@ func outcome(step, op string, result any) harness.Outcome {
 // differs on mysql at its first step, a write, and at its third, a select,
 // which the write's difference hides; seed 1 differs on sqlserver at its
 // first step, a select, unexplained, and at its second, a count,
-// explained by an emulated count fragment.
+// explained by an emulated count fragment. On mariadb, seed 0's first
+// step fails without an outcome; on mysql, seed 1's second step is
+// skipped and its third has no outcome.
 func compareFixture(t *testing.T) (*Run, string) {
 	r := &Run{Seeds: []uint64{0, 1}, Dir: t.TempDir()}
 	out := t.TempDir()
@@ -80,6 +82,10 @@ func compareFixture(t *testing.T) (*Run, string) {
 				res.Problems = []string{"step 1: unexpected error: x", "step 2: want 2", "step 3: error class: x", "step 4: t1 has no Ilike"}
 			case seed == 0 && d == "mariadb":
 				res.Outcomes = res.Outcomes[1:]
+				res.Problems = []string{"fuzz-0 step 1 (x): unexpected error: boom"}
+			case seed == 1 && d == "mysql":
+				res.Outcomes = res.Outcomes[:1]
+				res.Problems = []string{"fuzz-1 step 2 (x): t1 has no Ilike", "a problem of no step"}
 			case seed == 1 && d == "sqlserver":
 				res.Outcomes[0].Result = 9
 				res.Outcomes[1].Result = 9
@@ -99,7 +105,7 @@ func TestCompare(t *testing.T) {
 	if rep.Seeds != 2 || rep.Packages != 9 {
 		t.Errorf("compared %d seeds in %d packages, want 2 in 9", rep.Seeds, rep.Packages)
 	}
-	if want := []string{"seed 0 on mysql: step 4: t1 has no Ilike"}; !reflect.DeepEqual(rep.Skipped, want) {
+	if want := []string{"seed 0 on mysql: step 4: t1 has no Ilike", "seed 1 on mysql: fuzz-1 step 2 (x): t1 has no Ilike", "seed 1 on mysql: a problem of no step"}; !reflect.DeepEqual(rep.Skipped, want) {
 		t.Errorf("skipped %q, want %q", rep.Skipped, want)
 	}
 	if want := []string{"seed 0: step 9: unexpected error: boom"}; !reflect.DeepEqual(rep.Reference, want) {
@@ -111,6 +117,8 @@ func TestCompare(t *testing.T) {
 	}
 	want := []string{
 		"seed 0 step 1 (x) on mysql, unexplained:\n  postgres: 1\n  mysql: {\"error\":\"Conflict\"}",
+		"seed 0 step 1 (x) on mariadb, unexplained:\n  postgres: 1\n  mariadb: {\"problem\":\"fuzz-0 step 1 (x): unexpected error: boom\"}",
+		"seed 1 step 3 (x) on mysql, unexplained:\n  postgres: 3\n  mysql: {\"problem\":\"no outcome\"}",
 		"seed 1 step 1 (x) on sqlserver, unexplained:\n  postgres: 1\n  sqlserver: 9",
 		"seed 1 step 2 (x) on sqlserver, explained by count.x (sqlserver: emulated):\n  postgres: 2\n  sqlserver: 9",
 	}

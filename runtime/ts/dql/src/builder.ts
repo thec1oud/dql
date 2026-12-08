@@ -2,6 +2,8 @@
 // §18). Generated column and relation handles make predicates and order
 // keys; the builder joins them into a plan and runs it.
 
+import { isDeepStrictEqual } from "node:util";
+
 import { Decoder, type Row, asBoolean, asInt64 } from "./decode.js";
 import { type Reader, bind } from "./executor.js";
 import { NotFound } from "./errors.js";
@@ -93,6 +95,11 @@ export function newOrder<E>(n: Node): Order<E> {
   return new Order<E>(n);
 }
 
+/** orderExpr is the expression order key n orders by: the hole of an order.* fragment, or n itself. */
+function orderExpr(n: Node): Node | undefined {
+  return n.node === "use" && n.fragment.startsWith("order.") ? n.holes?.["0"] : n;
+}
+
 /** ordered is the order key fragment dir, order.asc or order.desc, makes of column fragment col; generated column handles call it. */
 export function ordered<E>(dir: string, col: string): Order<E> {
   return new Order<E>(use(dir, { "0": use(col) }));
@@ -167,9 +174,19 @@ export class Builder<T, E> {
     return this.with({ where: [...this.o.where, ...ps.map((p) => p.plan as Node)] });
   }
 
-  /** orderBy orders the rows by keys, after those of earlier calls. */
+  /**
+   * orderBy orders the rows by keys, after those of earlier calls. A key whose expression an earlier key
+   * already orders by is left out, whatever its direction: rows it would order are equal on it, and SQL
+   * Server rejects an expression the ORDER BY lists twice.
+   */
   orderBy(...keys: Order<E>[]): Builder<T, E> {
-    return this.with({ order: [...this.o.order, ...keys.map((k) => k.plan)] });
+    const order = [...this.o.order];
+    for (const k of keys) {
+      if (!order.some((n) => isDeepStrictEqual(orderExpr(n), orderExpr(k.plan)))) {
+        order.push(k.plan);
+      }
+    }
+    return this.with({ order });
   }
 
   /** limit returns at most n rows. */
