@@ -122,6 +122,7 @@ var typingCases = []struct{ body, want string }{
 	{":exec WITH c AS (SELECT id, name FROM app.tags WHERE id > @min) MERGE c USING (SELECT N'x' AS name) AS s ON c.name = s.name WHEN NOT MATCHED BY SOURCE THEN DELETE", "@min:int64 w"},
 	{":exec MERGE app.tenants AS t USING (SELECT CAST(@id AS uniqueidentifier) AS id) AS s ON t.id = s.id WHEN MATCHED THEN UPDATE SET name = DEFAULT WHEN NOT MATCHED THEN INSERT DEFAULT VALUES", "@id:uuid w"},
 	{":exec MERGE app.users AS t USING (SELECT u.id, x.title FROM app.users u CROSS APPLY (SELECT TOP 1 p.title FROM app.posts p WHERE p.author_id = u.id ORDER BY p.id DESC) x WHERE u.tenant_id = @scope.tenant_id) AS s ON t.id = s.id WHEN MATCHED AND t.tenant_id = @scope.tenant_id THEN UPDATE SET display_name = LEFT(s.title, 80)", "@scope.tenant_id w"},
+	{":exec MERGE app.users AS t USING (SELECT id FROM app.users WHERE tenant_id = @scope.tenant_id) AS s ON t.id = s.id AND t.tenant_id = @scope.tenant_id WHEN NOT MATCHED BY SOURCE AND t.tenant_id = @scope.tenant_id AND t.version > 1 THEN UPDATE SET version = 1", "@scope.tenant_id w"},
 	// A VALUES list in FROM names its columns; several rows take their
 	// common type.
 	{"SELECT v.a, v.b FROM (VALUES (1, N'x'), (2.5, NULL)) AS v (a, b)", "a:decimal b:text?"},

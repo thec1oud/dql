@@ -1,5 +1,12 @@
 package sqlserver
 
+import (
+	"slices"
+	"strings"
+
+	irv1 "github.com/thec1oud/dql/proto/dql/ir/v1"
+)
+
 // merge types a MERGE. Its source's rows are matched to the target's on
 // its ON condition, and each WHEN clause sees the rows it takes: a matched
 // clause sees both sides, WHEN NOT MATCHED only the source and WHEN NOT
@@ -47,6 +54,11 @@ func (a *analyzer) merge(s *mergeStmt, parent *scope) ([]column, error) {
 		}
 		if err := a.condition(c.cond, in); err != nil {
 			return nil, err
+		}
+		if c.match == notMatchedBySource {
+			if err := a.bySourceScope(c, target, in); err != nil {
+				return nil, err
+			}
 		}
 		switch c.action {
 		case "UPDATE":
@@ -121,4 +133,69 @@ func (a *analyzer) mergeInsert(c *mergeClause, target *rel, sc *scope) error {
 		}
 	}
 	return nil
+}
+
+// keyBound is the annotation of a scope's bound column (§21).
+const keyBound = "core.bound"
+
+// bySourceScope checks that WHEN NOT MATCHED BY SOURCE keeps to the scope
+// (§21.2). A target row of another scope never matches an ON condition
+// that filters on the scope, so the clause would take it: on a scoped
+// table, its condition must compare each bound column with its scope
+// parameter, as in AND t.tenant_id = @scope.tenant_id, unless the query
+// is -- unscoped. A target that is a CTE holds only the rows it reads.
+func (a *analyzer) bySourceScope(c *mergeClause, target *rel, sc *scope) error {
+	if a.unscoped || !target.table {
+		return nil
+	}
+	have := map[string]bool{}
+	for _, n := range conjuncts(c.cond) {
+		b, ok := n.(*binary)
+		if !ok || b.op != "=" {
+			continue
+		}
+		l, _ := a.expr(b.l, sc)
+		r, _ := a.expr(b.r, sc)
+		for _, pair := range [][2]value{{l, r}, {r, l}} {
+			col, p := pair[0], pair[1]
+			if col.col != nil && p.param != 0 && a.params[p.param-1].raw.kind == scopeParam && a.params[p.param-1].raw.name == col.col.GetName().GetStored() {
+				have[col.col.GetName().GetStored()] = true
+			}
+		}
+	}
+	var missing []string
+	for _, col := range target.cols {
+		name := col.v.col.GetName().GetStored()
+		bound := slices.ContainsFunc(col.v.col.GetAnnotations(), func(an *irv1.Annotation) bool { return an.GetKey() == keyBound })
+		if bound && !have[name] {
+			missing = append(missing, name)
+		}
+	}
+	if len(missing) == 0 {
+		return nil
+	}
+	var want []string
+	for _, m := range missing {
+		want = append(want, target.name+"."+m+" = @scope."+m)
+	}
+	return a.errAt("query-unscoped", c.off, "WHEN NOT MATCHED BY SOURCE takes rows of %s from every scope, since a row of another scope matches no source row; add AND %s to the clause or mark the query -- unscoped",
+		tableOf(target), strings.Join(want, " AND "))
+}
+
+// conjuncts returns the terms of a condition joined by AND.
+func conjuncts(n expr) []expr {
+	if b, ok := n.(*binary); ok && b.op == "AND" {
+		return append(conjuncts(b.l), conjuncts(b.r)...)
+	}
+	if n == nil {
+		return nil
+	}
+	return []expr{n}
+}
+
+// tableOf names the table of the catalog a relation reads, as
+// catalog.namespace.table.
+func tableOf(r *rel) string {
+	o := r.cols[0].v.origin
+	return o.GetCatalog() + "." + o.GetNamespace() + "." + o.GetObject()
 }

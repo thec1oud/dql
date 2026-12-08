@@ -42,6 +42,8 @@ type analyzer struct {
 	// Set by a MERGE, which SQL Server runs only with its closing
 	// semicolon.
 	merging bool
+	// The query is -- unscoped (§21.2).
+	unscoped bool
 }
 
 // param is a parameter and the type the statement gives it. A type from a

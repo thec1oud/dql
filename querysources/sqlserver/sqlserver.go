@@ -114,7 +114,7 @@ func typeQuery(ix *index, path string, blk *queryfile.Block) (*irv1.Query, *irv1
 	case len(stmts) != 1:
 		return fail("query-statements", -1, "holds %d statements; a query is one statement", len(stmts))
 	}
-	a := &analyzer{ix: ix, r: r, lists: map[int]string{}, catalogs: map[string]bool{}, tables: map[string]*irv1.QualifiedName{}}
+	a := &analyzer{ix: ix, r: r, lists: map[int]string{}, catalogs: map[string]bool{}, tables: map[string]*irv1.QualifiedName{}, unscoped: blk.Unscoped}
 	for _, p := range r.params {
 		a.params = append(a.params, &param{raw: p})
 	}
