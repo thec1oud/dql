@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"testing"
 
@@ -12,6 +13,10 @@ import (
 	"github.com/thec1oud/dql/sources/sqlservertest"
 	"github.com/thec1oud/dql/testkit/golden"
 )
+
+// serverVersion is the build of the SQL Server a catalog was read from,
+// which the 2022-latest image moves to with each cumulative update.
+var serverVersion = regexp.MustCompile(`"version": "[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+"`)
 
 // conformance/schemas/sqlserver/shop.yaml runs shop.sql through
 // sqlserver-live and the sqlserver dialect, and queries.sql through
@@ -69,7 +74,7 @@ func TestGenerateSQLServer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	golden.Assert(t, filepath.Join("..", "..", "testdata", "sqlservershop", "catalog.json"), js, inputDigest, databaseName)
+	golden.Assert(t, filepath.Join("..", "..", "testdata", "sqlservershop", "catalog.json"), js, inputDigest, databaseName, serverVersion)
 	if q := slices.IndexFunc(b.GetQueries().GetQueries(), func(q *irv1.Query) bool { return q.GetName().GetStored() == "user.upsert.by_tenant_id_and_email" }); q < 0 {
 		t.Error("no query user.upsert.by_tenant_id_and_email")
 	}
