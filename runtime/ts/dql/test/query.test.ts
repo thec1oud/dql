@@ -272,6 +272,9 @@ describe("the builder (§18)", () => {
       ["only deleted without soft delete", () => b.onlyDeleted().all(), `SELECT u."id" FROM "app"."users" u WHERE NOT (TRUE)`, []],
       ["with deleted without soft delete", () => b.withDeleted().all(), `SELECT u."id" FROM "app"."users" u`, []],
       ["page", () => b.orderBy(asc).orderBy(desc).limit(10).offset(20n).all(), `SELECT u."id" FROM "app"."users" u ORDER BY u."id" ASC, u."email" DESC LIMIT $1 OFFSET $2`, [10n, 20n]],
+      // A key on an expression already ordered by is left out, whatever its direction.
+      ["repeated key", () => b.orderBy(asc, desc).orderBy(ordered<UserE>("order.desc", "col.users.id"), asc).all(), `SELECT u."id" FROM "app"."users" u ORDER BY u."id" ASC, u."email" DESC`, []],
+      ["repeated expression", () => b.orderBy(newOrder<UserE>(use("col.users.id")), newOrder<UserE>(use("col.users.id")), asc).all(), `SELECT u."id" FROM "app"."users" u ORDER BY u."id"`, []],
       ["distinct", () => b.distinct().all(), `SELECT DISTINCT u."id" FROM "app"."users" u`, []],
       ["locks", () => b.forUpdate().skipLocked().all(), `SELECT u."id" FROM "app"."users" u FOR UPDATE SKIP LOCKED`, []],
       ["share", () => b.forShare().noWait().all(), `SELECT u."id" FROM "app"."users" u FOR SHARE NOWAIT`, []],
