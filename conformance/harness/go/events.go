@@ -12,11 +12,13 @@ import (
 // replica, params (how many parameters it bound), redacted (how many of them
 // are redacted) and class, and
 // a transaction's begin, end, retry and leak as tx with propagation, read_only,
-// savepoint, attempt, isolation, outcome and class. A nil Recorder keeps
-// nothing.
+// savepoint, attempt, isolation, outcome and class. It also keeps whether a
+// replica is in rotation, which await_rotation steps wait for. A nil
+// Recorder keeps nothing.
 type Recorder struct {
 	mu     sync.Mutex
 	events []any
+	in     bool
 }
 
 // Hooks returns the hooks that record into r.
@@ -52,7 +54,23 @@ func (r *Recorder) Hooks() dql.Hooks {
 		TxEnd:    tx("end"),
 		TxRetry:  tx("retry"),
 		TxLeaked: tx("leaked"),
+		Rotation: func(ev dql.RotationEvent) {
+			r.mu.Lock()
+			defer r.mu.Unlock()
+			r.in = ev.In
+		},
 	}
+}
+
+// inRotation reports whether the replica last entered rotation rather than
+// left it.
+func (r *Recorder) inRotation() bool {
+	if r == nil {
+		return false
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.in
 }
 
 func (r *Recorder) add(ev map[string]any) {

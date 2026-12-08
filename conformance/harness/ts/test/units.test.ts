@@ -5,7 +5,8 @@ import { expect, test } from "bun:test";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Decimal, Temporal } from "@dql/runtime";
+import { Decimal, type RotationEvent, Temporal } from "@dql/runtime";
+import { Recorder } from "../src/events.ts";
 import { compare, diff, mask } from "../src/compare.ts";
 import { type Schema, type Step, duration, equal, errorFields, generate, load, member, message, run } from "../src/harness.ts";
 import { type Type, Types, parseType } from "../src/types.ts";
@@ -200,6 +201,18 @@ function fake(fail: readonly string[] = []): Schema {
 function steps(...ss: Step[]): { scenario: string; schema: string; steps: Step[] } {
   return { scenario: "s", schema: "shop", steps: ss };
 }
+
+test("await_rotation ends once the replica enters rotation", async () => {
+  const rec = new Recorder();
+  const hooks = rec.hooks();
+  hooks.rotation?.({ source: "main", replica: 0, in: true, lag: 0 } satisfies RotationEvent);
+  expect(await run(steps({ op: "await_rotation", duration: "1s" }), { schema: fake(), db: {}, events: rec })).toEqual([]);
+  hooks.rotation?.({ source: "main", replica: 0, in: false, lag: 0 } satisfies RotationEvent);
+  setTimeout(() => hooks.rotation?.({ source: "main", replica: 0, in: true, lag: 0 } satisfies RotationEvent), 30);
+  expect(await run(steps({ op: "await_rotation", duration: "1s" }), { schema: fake(), db: {}, events: rec })).toEqual([]);
+  // Without a recorder, no replica is ever in rotation.
+  expect(await run(steps({ op: "await_rotation", duration: "1ms" }), { schema: fake(), db: {} })).toEqual(["s step 1 (await_rotation): the replica did not enter rotation within 1ms"]);
+});
 
 test("steps without a database", async () => {
   // A replay that fails is reported, and a scenario that ends with replay paused resumes it.

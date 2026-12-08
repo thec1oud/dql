@@ -89,6 +89,8 @@ const cases: [string, string[]][] = [
   ["- op: select\n  from: tenants\n  shape: tenant_full\n  deadline: 1h\n  filter: [{ column: name, op: eq, value: acme }]\n  order: [{ column: name, desc: true }]\n", []],
   ["- op: sleep\n  duration: x\n", ['time: invalid duration "x"']],
   ["- op: sleep\n  duration: 1ms\n", []],
+  ["- op: await_rotation\n  duration: x\n", ['time: invalid duration "x"']],
+  ["- op: await_rotation\n  duration: 30ms\n", ["the replica did not enter rotation within 30ms"]],
   ["- op: select\n  from: tenants\n  shape: tenant_full\n  consistency: nope\n", ["no consistency nope"]],
   ["- op: select\n  from: tenants\n  shape: tenant_full\n  consistency: bounded\n  bound: x\n", ["bound: time: invalid duration"]],
   ["- op: select\n  from: tenants\n  shape: tenant_full\n  consistency: read_your_writes\n  wait: x\n", ["wait: time: invalid duration"]],

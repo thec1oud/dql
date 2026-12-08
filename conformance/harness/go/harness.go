@@ -8,19 +8,19 @@
 // draft or partial, as author: { link: { id: 1 } }, or for an update by key
 // both, as posts: [{ update: { key: { id: 1 }, input: { title: x } } }]; the
 // schema lists the functions that build them. A step of op select reads a
-// shape through the query builder (§18.2): all its rows, a stream of them, or
-// their count. A scenario of replica runs on a source with a streaming
+// shape through the query builder (§18.2): all its rows, a stream of them,
+// or their count. A scenario of replica runs on a source with a streaming
 // replica, and its control steps start a session, pause or resume the
-// replica's replay, or sleep (§22.5). A step's call may run under a
-// deadline, be canceled, or have its connection terminated while the server
-// sleeps in an injected delay, so that each infrastructure error is the
-// server's or the driver's own (§23.1). An operation step runs its steps as
-// one operation, in which a pair-form transaction left open is rolled back
-// and reported (§22.3). A step of op sql runs its dialect's statements on
-// the database, as a scenario that puts a value the schema's assertions
-// rule out in place does (§13). A step of op convert calls a generated
-// conversion, a method of a shape's value or a function, and checks its
-// result, or that it is not generated (§14.9).
+// replica's replay, sleep, or await its return to rotation (§22.5). A step's
+// call may run under a deadline, be canceled, or have its connection
+// terminated while the server sleeps in an injected delay, so that each
+// infrastructure error is the server's or the driver's own (§23.1). An
+// operation step runs its steps as one operation, in which a pair-form
+// transaction left open is rolled back and reported (§22.3). A step of op
+// sql runs its dialect's statements on the database, as a scenario that puts
+// a value the schema's assertions rule out in place does (§13). A step of op
+// convert calls a generated conversion, a method of a shape's value or a
+// function, and checks its result, or that it is not generated (§14.9).
 package harness
 
 import (
@@ -121,7 +121,8 @@ type Step struct {
 	Wait        string `yaml:"wait"`
 	OrFail      bool   `yaml:"or_fail"`
 
-	// Duration is how long a sleep step sleeps.
+	// Duration is how long a sleep step sleeps, and how long an
+	// await_rotation step waits for the replica to enter rotation.
 	Duration string `yaml:"duration"`
 
 	// Deadline and Cancel end a call's context after that long, as a
@@ -478,6 +479,18 @@ func (r *runner) control(st Step) ([]string, bool) {
 			return []string{err.Error()}, true
 		}
 		time.Sleep(d)
+	case "await_rotation":
+		d, err := time.ParseDuration(st.Duration)
+		if err != nil {
+			return []string{err.Error()}, true
+		}
+		deadline := time.Now().Add(d)
+		for !r.events.inRotation() {
+			if time.Now().After(deadline) {
+				return []string{"the replica did not enter rotation within " + st.Duration}, true
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
 	default:
 		return nil, false
 	}
