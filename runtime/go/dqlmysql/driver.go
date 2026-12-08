@@ -22,6 +22,7 @@ import (
 	"net"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-sql-driver/mysql"
@@ -197,16 +198,17 @@ type conn struct {
 // call failed. TypeScript's adapter kills a statement the same way.
 func (c *conn) watch(ctx context.Context) {
 	c.unwatch()
-	done := make(chan struct{})
-	after := context.AfterFunc(ctx, func() {
-		defer close(done)
-		c.kill(c.id)
-	})
+	var once sync.Once
+	kill := func() { once.Do(func() { c.kill(c.id) }) }
+	after := context.AfterFunc(ctx, kill)
 	c.stop = func() {
-		if !after() {
-			// The kill has begun: wait for it to end, so that it reaches
-			// no statement this connection runs later.
-			<-done
+		after()
+		// The driver may see ctx end, and the statement return, before
+		// the watch starts: once ctx has ended, the kill is sent here if
+		// the watch did not send it, or waited for if it is under way, so
+		// that it reaches no statement this connection runs later.
+		if ctx.Err() != nil {
+			kill()
 			c.killed = true
 		}
 	}
