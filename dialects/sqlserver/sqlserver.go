@@ -63,10 +63,11 @@ func (*Plugin) Invoke(_ context.Context, in *irv1.Invoke) (*irv1.InvokeResult, e
 // collation (§25.3), so they are exact, as MySQL's are.
 //
 // A statement binds at most 2,098 parameters, and an INSERT's VALUES at
-// most 1,000 rows (§25.2). Reads go to the
-// primary: availability-group replicas are not routed yet, and
-// read-your-writes always goes to the primary (decided 2026-11-26). A
-// write's rows come back through OUTPUT (§20.1).
+// most 1,000 rows (§25.2). Reads at any staleness, and within a bound, go
+// to an availability group's readable secondaries, by the lag each reports;
+// read-your-writes always goes to the primary (decided 2026-11-26), so the
+// profile reads no positions. A write's rows come back through OUTPUT
+// (§20.1).
 func Profile() *irv1.CapabilityProfile {
 	binary := &irv1.OperatorCondition{Collation: &irv1.Collation{Deterministic: irv1.Tristate_TRISTATE_TRUE}}
 	var ops []*irv1.OperatorSupport
@@ -87,12 +88,31 @@ func Profile() *irv1.CapabilityProfile {
 		// statement through sp_executesql, whose text and declarations are
 		// two of them. Inserts are a MERGE, whose source rows have no
 		// limit, unlike an INSERT's VALUES at 1000.
-		MaxParams:         2098,
-		ConsistencyLevels: []irv1.ConsistencyLevel{irv1.ConsistencyLevel_CONSISTENCY_PRIMARY},
-		StatementModes:    []irv1.StatementMode{irv1.StatementMode_STATEMENT_MODE_PREPARE},
-		ReturnedRows:      irv1.ReturnedRows_RETURNED_ROWS_CLAUSE,
+		MaxParams: 2098,
+		ConsistencyLevels: []irv1.ConsistencyLevel{
+			irv1.ConsistencyLevel_CONSISTENCY_PRIMARY, irv1.ConsistencyLevel_CONSISTENCY_ANY,
+			irv1.ConsistencyLevel_CONSISTENCY_BOUNDED_STALENESS,
+		},
+		Replication:    &irv1.ReplicationQueries{Lag: lag},
+		StatementModes: []irv1.StatementMode{irv1.StatementMode_STATEMENT_MODE_PREPARE},
+		ReturnedRows:   irv1.ReturnedRows_RETURNED_ROWS_CLAUSE,
 	}
 }
+
+// lag is SQL Server's replica lag query (§22.5), on a connection to a
+// readable secondary of an availability group, in the group's database. It
+// is 0 when the secondary has redone all the log it has received, and
+// otherwise the time since the last transaction it redid was committed on
+// the primary, as MySQL measures it. It is NULL on a primary, on a server
+// outside an availability group, and on a secondary that is not
+// synchronizing: one suspended, or cut off from the primary. A connection
+// through a listener with read-only intent lands on the primary when no
+// secondary can take it, and then reads NULL too, so it never counts as a
+// replica.
+const lag = "SELECT CAST(CASE WHEN rs.synchronization_state NOT IN (1, 2) THEN NULL WHEN rs.redo_queue_size = 0 THEN 0 " +
+	"ELSE DATEDIFF_BIG(MICROSECOND, rs.last_commit_time, SYSDATETIME()) / 1000000.0 END AS float) " +
+	"FROM (SELECT 1 AS one) o LEFT JOIN sys.dm_hadr_database_replica_states rs " +
+	"ON rs.database_id = DB_ID() AND rs.is_local = 1 AND rs.is_primary_replica = 0"
 
 // operatorFidelity is an operator's fidelity: exact unless listed.
 func operatorFidelity(name string) irv1.Fidelity {

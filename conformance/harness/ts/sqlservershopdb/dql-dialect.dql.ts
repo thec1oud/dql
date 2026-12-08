@@ -74,6 +74,11 @@ export const dialect: Dialect = {
       [{ catalog: "shop", schema: "app", object: "users", class: "NotNullViolation", name: "version" }, { name: "version", kind: "not_null", sensitive: false }],
     ],
   },
+  replication: {
+    position: "",
+    lag: "SELECT CAST(CASE WHEN rs.synchronization_state NOT IN (1, 2) THEN NULL WHEN rs.redo_queue_size = 0 THEN 0 ELSE DATEDIFF_BIG(MICROSECOND, rs.last_commit_time, SYSDATETIME()) / 1000000.0 END AS float) FROM (SELECT 1 AS one) o LEFT JOIN sys.dm_hadr_database_replica_states rs ON rs.database_id = DB_ID() AND rs.is_local = 1 AND rs.is_primary_replica = 0",
+    replayed: "",
+  },
   maxParams: 2098,
   statementModes: ["prepare"],
 };

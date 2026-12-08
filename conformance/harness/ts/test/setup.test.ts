@@ -18,6 +18,7 @@ const mysqlReplica = process.env["DQL_TEST_MYSQL_REPLICA_URL"] ?? "";
 const mariadbBase = process.env["DQL_TEST_MARIADB_URL"] ?? "";
 const mariadbReplica = process.env["DQL_TEST_MARIADB_REPLICA_URL"] ?? "";
 const sqlserverBase = process.env["DQL_TEST_SQLSERVER_URL"] ?? "";
+const sqlserverReplica = process.env["DQL_TEST_SQLSERVER_REPLICA_URL"] ?? "";
 const saved = { ...process.env };
 
 afterEach(() => {
@@ -125,9 +126,24 @@ test("SQL Server", async () => {
   await expect(sqlserver.database(sqlserverBase, [ddl])).rejects.toThrow("Incorrect syntax");
   // A server that refuses the login fails to connect.
   await expect(sqlserver.run("sqlserver://nobody:wrong@127.0.0.1:1433", "SELECT 1")).rejects.toThrow("Login failed");
-  await expect(sqlserver.replay()).rejects.toThrow("the SQL Server schemas have no replica");
-  await expect(open("shop", "prepare", true, 0, "sqlserver")).rejects.toThrow("SQL Server has no replica");
-});
+  const { dsn, drop } = await sqlserver.database(sqlserverBase, []);
+  try {
+    // A secondary that does not serve a database in time fails; it is
+    // added to the group once.
+    await expect(sqlserver.replicaOf(dsn, sqlserverReplica, 0)).rejects.toThrow("the secondary does not serve");
+    // The availability group's listener, the primary's address, routes a
+    // connection with read-only intent to a database of the group to the
+    // secondary, through tedious as through go-mssqldb.
+    const replica = await sqlserver.replicaOf(dsn, sqlserverReplica);
+    const listener = new URL(dsn);
+    listener.searchParams.set("ApplicationIntent", "ReadOnly");
+    const name = async (d: string) => (await sqlserver.query(d, "SELECT @@SERVERNAME AS n"))[0]?.["n"];
+    expect(await name(listener.toString())).toBe(await name(replica));
+  } finally {
+    await drop();
+  }
+  // Seeding the secondary can take tens of seconds.
+}, 120_000);
 
 test("scenarios", async () => {
   const out = await mkdtemp(join(tmpdir(), "outcomes-"));

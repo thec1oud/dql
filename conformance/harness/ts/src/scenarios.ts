@@ -66,8 +66,9 @@ export const dialects: Readonly<Record<string, Dialect>> = {
     label: "SQL Server",
     env: "DQL_TEST_SQLSERVER_URL",
     modes: ["prepare"],
-    features: ["deadlock", "lock-timeout", "named-foreign-keys", "params-2100", "returning", "stall"],
+    features: ["deadlock", "lock-timeout", "named-foreign-keys", "params-2100", "replica", "returning", "stall"],
     database: sqlserver.database,
+    replica: { env: "DQL_TEST_SQLSERVER_REPLICA_URL", of: (dsn, base) => sqlserver.replicaOf(dsn, base) },
   },
 };
 
