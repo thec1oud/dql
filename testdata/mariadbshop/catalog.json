@@ -11338,8 +11338,7 @@
                   }
                 }
               }
-            },
-            "optional": true
+            }
           },
           {
             "name": "name",
@@ -11471,8 +11470,7 @@
                   }
                 }
               }
-            },
-            "optional": true
+            }
           },
           {
             "name": "name",
@@ -11827,8 +11825,7 @@
                   }
                 }
               }
-            },
-            "optional": true
+            }
           },
           {
             "name": "name",
@@ -11981,8 +11978,7 @@
                   }
                 }
               }
-            },
-            "optional": true
+            }
           },
           {
             "name": "name",

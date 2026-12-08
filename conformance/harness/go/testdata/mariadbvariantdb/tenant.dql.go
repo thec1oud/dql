@@ -17,7 +17,7 @@ import (
 
 // TenantDraft is the shape tenant.draft.flat of shop.tenants.
 type TenantDraft struct {
-	ID   opt.Opt[uuid.UUID]
+	ID   uuid.UUID
 	Name string
 }
 
@@ -87,7 +87,7 @@ func (n TenantDraftNested) Nests() TenantDraftNests {
 // ToDraft converts f to TenantDraft (§14.9).
 func (f TenantFull) ToDraft() TenantDraft {
 	var d TenantDraft
-	d.ID = opt.Some(f.ID)
+	d.ID = f.ID
 	d.Name = f.Name
 	return d
 }
@@ -470,10 +470,7 @@ func (s tenantsWrites) Insert(ctx context.Context, d TenantDraft, as ...dql.Assi
 	if err := d.Validate(); err != nil {
 		return TenantFull{}, err
 	}
-	args := dql.Args{"name": d.Name}
-	if v, ok := d.ID.Get(); ok {
-		args["id"] = v
-	}
+	args := dql.Args{"id": d.ID, "name": d.Name}
 	if err := dql.Assign(tenantInsert, "tenant.draft.flat", args, dql.Values(as)); err != nil {
 		return TenantFull{}, err
 	}
@@ -493,10 +490,7 @@ func (s tenantsWrites) InsertMany(ctx context.Context, ds []TenantDraft, as ...d
 	}
 	rows := make([]dql.Args, 0, len(ds))
 	for _, d := range ds {
-		args := dql.Args{"name": d.Name}
-		if v, ok := d.ID.Get(); ok {
-			args["id"] = v
-		}
+		args := dql.Args{"id": d.ID, "name": d.Name}
 		if err := dql.Assign(tenantInsert, "tenant.draft.flat", args, dql.Values(as)); err != nil {
 			return nil, err
 		}
@@ -510,10 +504,7 @@ func (s tenantsWrites) InsertOrIgnore(ctx context.Context, d TenantDraft, as ...
 	if err := d.Validate(); err != nil {
 		return opt.None[TenantFull](), err
 	}
-	args := dql.Args{"name": d.Name}
-	if v, ok := d.ID.Get(); ok {
-		args["id"] = v
-	}
+	args := dql.Args{"id": d.ID, "name": d.Name}
 	if err := dql.Assign(tenantInsertOrIgnoreByPrimary, "tenant.draft.flat", args, dql.Values(as)); err != nil {
 		return opt.None[TenantFull](), err
 	}
@@ -529,10 +520,7 @@ func (s tenantsWrites) Upsert(ctx context.Context, d TenantDraft, as ...dql.Assi
 	if err := d.Validate(); err != nil {
 		return TenantFull{}, err
 	}
-	args := dql.Args{"name": d.Name}
-	if v, ok := d.ID.Get(); ok {
-		args["id"] = v
-	}
+	args := dql.Args{"id": d.ID, "name": d.Name}
 	if err := dql.Assign(tenantUpsertByPrimary, "tenant.draft.flat", args, dql.Values(as)); err != nil {
 		return TenantFull{}, err
 	}
@@ -551,10 +539,7 @@ func (s tenantsWrites) UpsertSet(ctx context.Context, d TenantDraft, p TenantPar
 	if err := p.Validate(); err != nil {
 		return TenantFull{}, err
 	}
-	args := dql.Args{"name": d.Name}
-	if v, ok := d.ID.Get(); ok {
-		args["id"] = v
-	}
+	args := dql.Args{"id": d.ID, "name": d.Name}
 	if v, ok := p.Name.Get(); ok {
 		args["set.name"] = v
 	}

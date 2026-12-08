@@ -44,7 +44,9 @@ func Layer(catalogs []*irv1.Catalog, customs []Custom, opts Options) (*irv1.Shap
 // Options are the dialect's facts the shape layer depends on.
 type Options struct {
 	// ReadBack: the dialect returns an inserted row by re-reading it by its
-	// key (returned_rows REREAD, §20.1), so a Draft must set every key
+	// key (returned_rows REREAD, §20.1), or is MariaDB, whose Drafts keep
+	// MySQL's fields though its inserts return their rows
+	// (CLAUSE_ON_INSERT, decided 2026-12-08), so a Draft must set every key
 	// column the database fills other than as an auto-increment identity,
 	// whose value comes back as the last insert ID (decided 2026-11-26).
 	ReadBack bool

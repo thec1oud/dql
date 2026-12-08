@@ -1748,10 +1748,7 @@ export class TenantsWrites extends TenantsReads implements TenantsStore {
   /** insert runs tenant.insert (§20.1). */
   async insert(d: TenantDraft, ...as: Assignment<TenantsTable>[]): Promise<TenantFull> {
     throwIfIssues(validateTenantDraft(d));
-    const args: Args = { "name": d.name };
-    if (d.id !== undefined) {
-      args["id"] = d.id;
-    }
+    const args: Args = { "id": d.id, "name": d.name };
     assign(tenantInsert, "tenant.draft.flat", args, as);
     return oneOf(this.w, statementOf(tenantInsert, fragments, args), decodeTenantFull);
   }
@@ -1763,10 +1760,7 @@ export class TenantsWrites extends TenantsReads implements TenantsStore {
     }
     const rows: Args[] = [];
     for (const d of ds) {
-      const args: Args = { "name": d.name };
-      if (d.id !== undefined) {
-        args["id"] = d.id;
-      }
+      const args: Args = { "id": d.id, "name": d.name };
       assign(tenantInsert, "tenant.draft.flat", args, as);
       rows.push(args);
     }
@@ -1776,10 +1770,7 @@ export class TenantsWrites extends TenantsReads implements TenantsStore {
   /** insertOrIgnore runs tenant.insert_or_ignore.by_primary (§20.1). */
   async insertOrIgnore(d: TenantDraft, ...as: Assignment<TenantsTable>[]): Promise<TenantFull | undefined> {
     throwIfIssues(validateTenantDraft(d));
-    const args: Args = { "name": d.name };
-    if (d.id !== undefined) {
-      args["id"] = d.id;
-    }
+    const args: Args = { "id": d.id, "name": d.name };
     assign(tenantInsertOrIgnoreByPrimary, "tenant.draft.flat", args, as);
     return optionalOf(this.w, statementOf(tenantInsertOrIgnoreByPrimary, fragments, args), decodeTenantFull);
   }
@@ -1787,10 +1778,7 @@ export class TenantsWrites extends TenantsReads implements TenantsStore {
   /** upsert runs tenant.upsert.by_primary (§20.1). */
   async upsert(d: TenantDraft, ...as: Assignment<TenantsTable>[]): Promise<TenantFull> {
     throwIfIssues(validateTenantDraft(d));
-    const args: Args = { "name": d.name };
-    if (d.id !== undefined) {
-      args["id"] = d.id;
-    }
+    const args: Args = { "id": d.id, "name": d.name };
     assign(tenantUpsertByPrimary, "tenant.draft.flat", args, as);
     return oneOf(this.w, statementOf(tenantUpsertByPrimary, fragments, args), decodeTenantFull);
   }
@@ -1799,10 +1787,7 @@ export class TenantsWrites extends TenantsReads implements TenantsStore {
   async upsertSet(d: TenantDraft, p: TenantPartial, ...as: Update<TenantsTable>[]): Promise<TenantFull> {
     throwIfIssues(validateTenantDraft(d));
     throwIfIssues(validateTenantPartial(p));
-    const args: Args = { "name": d.name };
-    if (d.id !== undefined) {
-      args["id"] = d.id;
-    }
+    const args: Args = { "id": d.id, "name": d.name };
     if (p.name !== undefined) {
       args["set.name"] = p.name;
     }
