@@ -4,14 +4,15 @@ package sqlserver
 // the analyzer types. Every node keeps where it is written: its byte
 // offset in the rewritten statement.
 
-// stmt is a SELECT, INSERT, UPDATE or DELETE.
+// stmt is a SELECT, INSERT, UPDATE, DELETE or MERGE.
 type stmt interface{ at() int }
 
 // expr is an expression, or a search condition: T-SQL keeps the two
 // apart, and the analyzer types a condition as bool.
 type expr interface{ at() int }
 
-// from is an item of a FROM clause: a table, a subquery or a join.
+// from is an item of a FROM clause: a table, a subquery, a VALUES list or
+// a join.
 type from interface{ at() int }
 
 type pos struct{ off int }
@@ -76,6 +77,15 @@ type tableRef struct {
 type subqueryRef struct {
 	pos
 	sel   *selectStmt
+	alias string
+	cols  []string
+}
+
+// valuesRef is a VALUES list in FROM, such as a MERGE's source, with the
+// names of its columns.
+type valuesRef struct {
+	pos
+	rows  [][]expr
 	alias string
 	cols  []string
 }
@@ -272,3 +282,43 @@ type exists struct {
 	pos
 	sel *selectStmt
 }
+
+// mergeStmt is a MERGE: the rows of source, matched to the target's on
+// on, and what each clause does to them.
+type mergeStmt struct {
+	pos
+	with    []*cte
+	top     expr
+	table   tableRef
+	source  from
+	on      expr
+	clauses []*mergeClause
+	output  []*resultCol
+}
+
+type mergeMatch int
+
+const (
+	// WHEN MATCHED: a target row with a source row.
+	matched mergeMatch = iota
+	// WHEN NOT MATCHED [BY TARGET]: a source row with no target row.
+	notMatched
+	// WHEN NOT MATCHED BY SOURCE: a target row with no source row.
+	notMatchedBySource
+)
+
+// mergeClause is a WHEN clause of a MERGE, its condition and its action:
+// UPDATE, DELETE or INSERT.
+type mergeClause struct {
+	pos
+	match  mergeMatch
+	cond   expr
+	action string
+	sets   []assign
+	cols   []name
+	// An INSERT's row, nil for DEFAULT VALUES.
+	values []expr
+}
+
+// mergeAction is $action, which a MERGE's OUTPUT reads.
+type mergeAction struct{ pos }

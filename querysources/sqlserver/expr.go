@@ -66,6 +66,12 @@ func (a *analyzer) expr(n expr, sc *scope) (value, error) {
 		}
 		// A scalar subquery is NULL when it returns no row.
 		return value{typ: cols[0].v.typ, nullable: true, off: x.off}, nil
+	case *mergeAction:
+		if !sc.action {
+			return value{}, a.errAt("query-unsupported", x.off, "$action is a value only in a MERGE's OUTPUT")
+		}
+		// What the row's clause did: INSERT, UPDATE or DELETE.
+		return value{typ: textOf("nvarchar", []int{10}), name: "$action", off: x.off}, nil
 	case *exists:
 		if _, err := a.selectStmt(x.sel, &scope{parent: sc}); err != nil {
 			return value{}, err
