@@ -130,7 +130,10 @@ func (g *generator) checkAs(c *irv1.Constraint, qualified, key string, words []s
 		g.checkFile.internal = true
 	}
 	f := g.checkFile
-	base, tsType, fam := g.baseOf(f, t)
+	// The type's runtime names are imported only by a check that names
+	// the type: a digits check takes a Decimal without spelling it.
+	typed := &file{runtime: map[string]bool{}}
+	base, tsType, fam := g.baseOf(typed, t)
 	fail := func(why string) (string, bool) {
 		// Once per constraint, though its domain and each field check it.
 		g.checks[key] = ""
@@ -227,6 +230,11 @@ func (g *generator) checkAs(c *irv1.Constraint, qualified, key string, words []s
 		decl += ")"
 	default:
 		return fail("it is not a portable kind this emitter knows")
+	}
+	if strings.Contains(decl, tsType) {
+		for name, value := range typed.runtime {
+			f.rt(name, value)
+		}
 	}
 	name := fresh("dql"+TypeName(words), g.checkNames)
 	g.checks[key] = name

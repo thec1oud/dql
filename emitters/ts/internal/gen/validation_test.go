@@ -509,6 +509,9 @@ func TestTypeFacts(t *testing.T) {
 	}
 	for file, parts := range map[string][]string{
 		"dql-checks.dql.ts": {
+			// A digits check takes a Decimal without naming it, so the file
+			// imports the checks alone.
+			`import { DigitsCheck, LengthCheck, NotEmptyCheck } from "@dql/runtime";`,
 			`export const dqlCodeLength = new LengthCheck("shop.app.code", "characters", undefined, 4);`,
 			`export const dqlFactsNameLength = new LengthCheck("shop.app.facts.name", "characters", undefined, 8);`,
 			`export const dqlFactsTitleLength = new LengthCheck("shop.app.facts.title", "utf16_code_units", undefined, 40);`,
