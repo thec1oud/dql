@@ -64,12 +64,14 @@ export class Consistency {
 /**
  * Replication is how a dialect reads replica positions (§22.5), from the
  * generated description of the dialect. A dialect without it reads only from
- * primaries.
+ * primaries. A dialect that reads lag but no positions, with position and
+ * replayed empty, routes reads at any and bounded, and runs read-your-writes
+ * reads on the primary.
  */
 export interface Replication {
   /** Runs on a primary connection after a commit and returns, as text, a position a replica that has seen the commit has replayed. */
   readonly position: string;
-  /** Runs on a replica and returns how far behind it is in seconds, or NULL when the server is not a replica. */
+  /** Runs on a replica and returns how far behind it is in seconds, or NULL when the server is not a replica or not replaying. */
   readonly lag: string;
   /** Runs on a replica with one argument, a list of positions, and returns whether it has replayed every one: true, or 1 on a server without a boolean type, such as MySQL. */
   readonly replayed: string;

@@ -305,6 +305,16 @@ class Runner {
         case "sleep":
           await sleep(duration(st.duration ?? ""));
           return [];
+        case "await_rotation": {
+          const deadline = Date.now() + duration(st.duration ?? "");
+          while (!this.t.events?.inRotation) {
+            if (Date.now() > deadline) {
+              return [`the replica did not enter rotation within ${st.duration}`];
+            }
+            await sleep(10);
+          }
+          return [];
+        }
       }
     } catch (e) {
       return [message(e)];

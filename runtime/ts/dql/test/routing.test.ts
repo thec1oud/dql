@@ -201,6 +201,24 @@ describe("read consistency (§22.5)", () => {
     });
   });
 
+  test("a dialect that reads lag but no positions routes any and bounded, and read-your-writes to the primary", async () => {
+    const c = new Cluster();
+    const d = new FakeDriver();
+    d.serve = c.serve;
+    const lagOnly = { ...pg, replication: { position: "", lag: "LAG", replayed: "" } };
+    const e = await Executor.open(d, lagOnly, { sources: { main: source }, catalogs: { shop: "main" } }, { trackInterval: 3_600_000 });
+    open.push(e);
+    await withSession(async () => {
+      d.calls();
+      await execute(e, { query: "q", catalog: "shop", sql: "UPDATE" });
+      expect(d.calls()).toBe("pg#2 exec UPDATE []; pg#2 put back");
+      expect(currentSession()?.token()).toBe("");
+      expect(await served(e, Consistency.any)).not.toBe("pg");
+      expect(await served(e, Consistency.bounded(1000))).not.toBe("pg");
+      expect(await served(e, Consistency.readYourWrites.orFail())).toBe("pg");
+    });
+  });
+
   test("transactions route and record", async () => {
     const c = new Cluster();
     const [d, e] = await cluster(c);

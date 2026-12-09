@@ -535,7 +535,8 @@ type CapabilityProfile struct {
 	// at a level not listed runs on the primary.
 	ConsistencyLevels []ConsistencyLevel `protobuf:"varint,8,rep,packed,name=consistency_levels,json=consistencyLevels,proto3,enum=dql.ir.v1.ConsistencyLevel" json:"consistency_levels,omitempty"`
 	// How the runtime reads replica positions, set when consistency_levels
-	// has a level beyond primary (§22.5).
+	// has a level beyond primary (§22.5). Without read-your-writes among the
+	// levels, only its lag is set.
 	Replication *ReplicationQueries `protobuf:"bytes,9,opt,name=replication,proto3" json:"replication,omitempty"`
 	// The statement modes the dialect's drivers support, sorted; the first is
 	// the default (§26.4).
@@ -658,14 +659,15 @@ func (x *CapabilityProfile) GetReturnedRows() ReturnedRows {
 type ReplicationQueries struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Runs on a primary after a commit and returns, as text, a position at
-	// which a replica has replayed the commit.
+	// which a replica has replayed the commit. Empty when the dialect cannot
+	// read positions, and read-your-writes reads run on the primary.
 	Position string `protobuf:"bytes,1,opt,name=position,proto3" json:"position,omitempty"`
 	// Runs on a replica and returns how far behind it is in seconds, as a
-	// float, or NULL when the server is not a replica.
+	// float, or NULL when the server is not a replica or not replaying.
 	Lag string `protobuf:"bytes,2,opt,name=lag,proto3" json:"lag,omitempty"`
 	// Runs on a replica with one parameter, a list of positions as text, and
 	// returns whether it has replayed every one: true, or 1 on a server
-	// without a boolean type, such as MySQL.
+	// without a boolean type, such as MySQL. Empty with position.
 	Replayed      string `protobuf:"bytes,3,opt,name=replayed,proto3" json:"replayed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

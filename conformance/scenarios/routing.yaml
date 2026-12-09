@@ -6,6 +6,7 @@ steps:
   # Every consistency level routes a read as guide §5.6 says. The table is
   # still empty, so a replica read returns the same rows however far the
   # replica has replayed, and the outcomes compare across runtimes.
+  # Read-your-writes has a scenario of its own, routing-read-your-writes.
   - op: select
     from: tenants
     shape: tenant_full
@@ -26,12 +27,6 @@ steps:
     consistency: bounded
     bound: 10s
     expect: { events: [{ replica: true }] }
-  # Without a session, read-your-writes has no writes to wait for.
-  - op: select
-    from: tenants
-    shape: tenant_full
-    consistency: read_your_writes
-    expect: { events: [{ replica: true }] }
   # A read inside a write transaction runs on the primary.
   - op: write
     steps:
@@ -41,55 +36,11 @@ steps:
         consistency: any
         expect: { events: [{ replica: false }] }
 
-  - op: tenants.insert
-    input: { name: acme }
-
-  # A session's writes are read back from a replica once it has replayed them.
-  - op: session
-  - op: tenants.insert
-    input: { name: seen }
-  - op: select
-    from: tenants
-    shape: tenant_full
-    filter: [{ column: name, op: eq, value: seen }]
-    consistency: read_your_writes
-    wait: 5s
-    expect:
-      rows: [{ name: seen }]
-      events: [{ replica: true }]
-
-  # Lag is injected by pausing the replica's replay.
+  # Lag is injected by pausing the replica's replay, with a write it has
+  # not replayed.
   - op: pause_replay
-  - op: session
   - op: tenants.insert
     input: { name: late }
-  # A replica that has not replayed the session's writes is not used: the
-  # read falls back to the primary, after waiting with Wait, or fails with
-  # OrFail.
-  - op: select
-    from: tenants
-    shape: tenant_full
-    filter: [{ column: name, op: eq, value: late }]
-    consistency: read_your_writes
-    expect:
-      rows: [{ name: late }]
-      events: [{ replica: false }]
-  - op: select
-    from: tenants
-    shape: tenant_full
-    filter: [{ column: name, op: eq, value: late }]
-    consistency: read_your_writes
-    wait: 100ms
-    expect:
-      rows: [{ name: late }]
-      events: [{ replica: false }]
-  - op: select
-    from: tenants
-    shape: tenant_full
-    consistency: read_your_writes
-    wait: 100ms
-    or_fail: true
-    expect: { error: { class: ReplicaUnavailable } }
   # Past the source's max lag, 1s here, the replica leaves rotation, and
   # reads that would use it go to the primary. The rows are ordered, as a
   # table keyed by UUIDs returns them in no fixed order on MySQL.
@@ -112,18 +63,24 @@ steps:
   # Once replay resumes, the replica catches up and returns to rotation. The
   # wait covers the catch-up, which takes longer while other tests write.
   - op: resume_replay
+  - op: await_rotation
+    duration: 15s
+  # The replica may not have replayed the write yet, so these read no rows,
+  # and their outcomes compare across runtimes.
   - op: select
     from: tenants
     shape: tenant_full
-    filter: [{ column: name, op: eq, value: late }]
-    consistency: read_your_writes
-    wait: 15s
+    filter: [{ column: name, op: eq, value: none }]
+    consistency: any
     expect:
-      rows: [{ name: late }]
+      rows: []
       events: [{ replica: true }]
   - op: select
     from: tenants
     shape: tenant_full
-    order: [{ column: name }]
-    consistency: any
-    expect: { events: [{ replica: true }] }
+    filter: [{ column: name, op: eq, value: none }]
+    consistency: bounded
+    bound: 10s
+    expect:
+      rows: []
+      events: [{ replica: true }]

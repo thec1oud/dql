@@ -79,6 +79,8 @@ func TestRunProblems(t *testing.T) {
 		{"- op: select\n" + scope + "  from: users\n  shape: user_full\n  filter: [{ column: email, op: between, value: [a] }]\n", []string{"filter email: want 2 values, got [a]"}},
 		{"- op: select\n" + scope + "  from: users\n  shape: user_full\n  filter: [{ column: email, op: between, value: [a, 1] }]\n", []string{"filter email: json: "}},
 		{"- op: sleep\n  duration: x\n", []string{`time: invalid duration "x"`}},
+		{"- op: await_rotation\n  duration: x\n", []string{`time: invalid duration "x"`}},
+		{"- op: await_rotation\n  duration: 30ms\n", []string{"the replica did not enter rotation within 30ms"}},
 		{"- op: select\n  from: tenants\n  shape: tenant_full\n  consistency: nope\n", []string{"no consistency nope"}},
 		{"- op: select\n  from: tenants\n  shape: tenant_full\n  consistency: bounded\n  bound: x\n", []string{"bound: time: invalid duration"}},
 		{"- op: select\n  from: tenants\n  shape: tenant_full\n  consistency: read_your_writes\n  wait: x\n", []string{"wait: time: invalid duration"}},
@@ -249,8 +251,27 @@ func TestDatabase(t *testing.T) {
 // A nil Recorder keeps nothing, and a step then fired no events.
 func TestNoRecorder(t *testing.T) {
 	var r *Recorder
-	if r.mark() != 0 || r.since(0) != nil {
+	if r.mark() != 0 || r.since(0) != nil || r.inRotation() {
 		t.Error("a nil recorder holds events")
+	}
+}
+
+// An await_rotation step ends once the replica enters rotation.
+func TestAwaitRotation(t *testing.T) {
+	rec := &Recorder{}
+	hooks := rec.Hooks()
+	hooks.Rotation(dql.RotationEvent{In: true})
+	steps := []Step{{Op: "await_rotation", Duration: "1s"}}
+	if got := Run(context.Background(), Scenario{Name: "s", Steps: steps}, Target{Events: rec}); got != nil {
+		t.Errorf("in rotation: %q", got)
+	}
+	hooks.Rotation(dql.RotationEvent{In: false})
+	go func() {
+		time.Sleep(30 * time.Millisecond)
+		hooks.Rotation(dql.RotationEvent{In: true})
+	}()
+	if got := Run(context.Background(), Scenario{Name: "s", Steps: steps}, Target{Events: rec}); got != nil {
+		t.Errorf("back in rotation: %q", got)
 	}
 }
 
