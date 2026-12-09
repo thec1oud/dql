@@ -87,6 +87,11 @@ export const dialect: Dialect = {
       [{ catalog: "shop", schema: "", object: "users", class: "NotNullViolation", name: "version" }, { name: "version", kind: "not_null", sensitive: false }],
     ],
   },
+  replication: {
+    position: "SELECT @@GLOBAL.gtid_binlog_pos",
+    lag: "SELECT CAST(COALESCE(/*M!110600 (SELECT s.Seconds_Behind_Master FROM information_schema.SLAVE_STATUS s WHERE s.Connection_name = ''), */ NULL) AS DOUBLE)",
+    replayed: "SELECT NOT EXISTS (SELECT 1 FROM JSON_TABLE(?, '$[*]' COLUMNS (p TEXT PATH '$')) j WHERE MASTER_GTID_WAIT(j.p, 0) <> 0)",
+  },
   maxParams: 65535,
   statementModes: ["prepare", "simple"],
 };

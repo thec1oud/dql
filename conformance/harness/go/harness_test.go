@@ -3,6 +3,7 @@ package harness
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -23,14 +24,16 @@ var root = filepath.Join("..", "..", "..")
 // replicas are, by the URLEnv of a schema's server, the variable naming a
 // replica of that server and how to find a database's copy there:
 // DQL_TEST_POSTGRES_REPLICA_URL's streaming replica of
-// DQL_TEST_POSTGRES_URL's server, and DQL_TEST_MYSQL_REPLICA_URL's GTID
-// replica of DQL_TEST_MYSQL_URL's.
+// DQL_TEST_POSTGRES_URL's server, DQL_TEST_MYSQL_REPLICA_URL's GTID
+// replica of DQL_TEST_MYSQL_URL's, and DQL_TEST_MARIADB_REPLICA_URL's
+// GTID replica of DQL_TEST_MARIADB_URL's.
 var replicas = map[string]struct {
 	env string
 	of  func(t *testing.T, dsn, base string) string
 }{
 	"DQL_TEST_POSTGRES_URL": {"DQL_TEST_POSTGRES_REPLICA_URL", replicaOf},
 	"DQL_TEST_MYSQL_URL":    {"DQL_TEST_MYSQL_REPLICA_URL", replicaOfMySQL},
+	"DQL_TEST_MARIADB_URL":  {"DQL_TEST_MARIADB_REPLICA_URL", replicaOfMariaDB},
 }
 
 // open creates a database of the schema on the server its URLEnv names and
@@ -105,6 +108,59 @@ func replicaOf(t *testing.T, dsn, base string) string {
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
+}
+
+// replicaOfMariaDB returns the DSN of the database at dsn on the MariaDB
+// replica at base, once the replica has replayed everything the primary had
+// logged when it was called: the database's creation and its DDL. A
+// replica older than MariaDB 11.6 cannot report its lag, so it never enters
+// rotation (STANDING-RULES, 2026-12-08), and a scenario on it is skipped.
+func replicaOfMariaDB(t *testing.T, dsn, base string) string {
+	t.Helper()
+	ctx := context.Background()
+	d, err := mysql.ParseDSN(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := mysql.ParseDSN(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	primary, err := openMySQL(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer primary.Close()
+	var pos string
+	if err := primary.QueryRowContext(ctx, "SELECT @@GLOBAL.gtid_binlog_pos").Scan(&pos); err != nil {
+		t.Fatal(err)
+	}
+	replica, err := openMySQL(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer replica.Close()
+	var version string
+	if err := replica.QueryRowContext(ctx, "SELECT VERSION()").Scan(&version); err != nil {
+		t.Fatal(err)
+	}
+	if !mariadbLag(version) {
+		t.Skipf("MariaDB %s cannot report a replica's lag before 11.6", version)
+	}
+	var timedOut int
+	if err := replica.QueryRowContext(ctx, "SELECT MASTER_GTID_WAIT(?, 10)", pos).Scan(&timedOut); err != nil || timedOut != 0 {
+		t.Fatalf("the replica has not replayed %s: %v", pos, err)
+	}
+	cfg.DBName = d.DBName
+	return cfg.FormatDSN()
+}
+
+// mariadbLag reports whether a MariaDB server of version, as VERSION()
+// gives it, reports a replica's lag: 11.6 and newer.
+func mariadbLag(version string) bool {
+	var major, minor int
+	fmt.Sscanf(version, "%d.%d", &major, &minor)
+	return major > 11 || major == 11 && minor >= 6
 }
 
 // query runs sql, which returns one value, on a connection of its own to

@@ -51,8 +51,9 @@ export const dialects: Readonly<Record<string, Dialect>> = {
     label: "MariaDB",
     env: "DQL_TEST_MARIADB_URL",
     modes: ["prepare", "simple"],
-    features: ["deadlock", "lock-timeout", "named-foreign-keys", "params-65535", "pattern-checks", "returning", "settable-identity", "stall", "tinyint-bool"],
+    features: ["deadlock", "lock-timeout", "named-foreign-keys", "params-65535", "pattern-checks", "replica", "replica-read-your-writes", "returning", "settable-identity", "stall", "tinyint-bool"],
     database: mysql.mariadbDatabase,
+    replica: { env: "DQL_TEST_MARIADB_REPLICA_URL", of: (dsn, base) => mysql.mariadbReplicaOf(dsn, base) },
   },
   sqlite: {
     label: "SQLite",

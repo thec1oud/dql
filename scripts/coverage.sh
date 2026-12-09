@@ -20,7 +20,9 @@
 # by DQL_TEST_MYSQL_REPLICA_URL (root:root@tcp(localhost:3308)/), which the
 # routing scenario needs on MySQL. They also run against a MariaDB
 # server named by DQL_TEST_MARIADB_URL, in the same form (such as
-# root:root@tcp(localhost:3307)/), which the same compose file starts.
+# root:root@tcp(localhost:3307)/), which the same compose file starts with
+# a GTID replica of it named by DQL_TEST_MARIADB_REPLICA_URL
+# (root:root@tcp(localhost:3309)/).
 #
 # The sqlserver-live tests run against a SQL Server 2022 named by
 # DQL_TEST_SQLSERVER_URL, a go-mssqldb URL without a database for a login
@@ -35,6 +37,7 @@ cd "$(dirname "$0")/.."
 : "${DQL_TEST_MYSQL_REPLICA_URL:?set DQL_TEST_MYSQL_REPLICA_URL to a replica of DQL_TEST_MYSQL_URL; the MySQL routing scenario needs one}"
 : "${DQL_TEST_SQLSERVER_URL:?set DQL_TEST_SQLSERVER_URL to a SQL Server 2022 or newer URL; the sqlserver-live tests need one}"
 : "${DQL_TEST_MARIADB_URL:?set DQL_TEST_MARIADB_URL to a MariaDB 10.11 or newer server DSN; the mysql-live tests need one}"
+: "${DQL_TEST_MARIADB_REPLICA_URL:?set DQL_TEST_MARIADB_REPLICA_URL to a replica of DQL_TEST_MARIADB_URL; the MariaDB routing scenario needs one}"
 
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT

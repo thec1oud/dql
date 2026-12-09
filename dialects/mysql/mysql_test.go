@@ -120,8 +120,9 @@ func TestInvoke(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p := res.GetBundle().GetCapabilities(); p.GetReplication() != nil || len(p.GetConsistencyLevels()) != 2 ||
-		p.GetConsistencyLevels()[1] != irv1.ConsistencyLevel_CONSISTENCY_ANY {
+	if p := res.GetBundle().GetCapabilities(); !strings.Contains(p.GetReplication().GetPosition(), "gtid_binlog_pos") ||
+		!strings.Contains(p.GetReplication().GetLag(), "SLAVE_STATUS") || !strings.Contains(p.GetReplication().GetReplayed(), "MASTER_GTID_WAIT") ||
+		!slices.Equal(p.GetConsistencyLevels(), mysql.Profile().GetConsistencyLevels()) {
 		t.Errorf("MariaDB's replication: %v %v", p.GetReplication(), p.GetConsistencyLevels())
 	}
 	if r := res.GetBundle().GetCapabilities().GetReturnedRows(); r != irv1.ReturnedRows_RETURNED_ROWS_CLAUSE_ON_INSERT {

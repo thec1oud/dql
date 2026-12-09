@@ -15,6 +15,8 @@ import * as sqlserver from "../src/sqlserver.ts";
 const base = process.env["DQL_TEST_POSTGRES_URL"] ?? "";
 const mysqlBase = process.env["DQL_TEST_MYSQL_URL"] ?? "";
 const mysqlReplica = process.env["DQL_TEST_MYSQL_REPLICA_URL"] ?? "";
+const mariadbBase = process.env["DQL_TEST_MARIADB_URL"] ?? "";
+const mariadbReplica = process.env["DQL_TEST_MARIADB_REPLICA_URL"] ?? "";
 const sqlserverBase = process.env["DQL_TEST_SQLSERVER_URL"] ?? "";
 const saved = { ...process.env };
 
@@ -88,8 +90,15 @@ test("MySQL", async () => {
     await mysql.replay(mysqlReplica, false);
     await drop();
   }
-  // MariaDB has no replica.
-  await expect(open("shop", "prepare", true, 0, "mariadb")).rejects.toThrow("MariaDB has no replica");
+  // The same holds for MariaDB's replica, by MariaDB's GTIDs.
+  await mysql.replay(mariadbReplica, true);
+  const maria = await mysql.mariadbDatabase(mariadbBase, [table]);
+  try {
+    await expect(mysql.mariadbReplicaOf(maria.dsn, mariadbReplica, 0.1)).rejects.toThrow("the replica has not replayed");
+  } finally {
+    await mysql.replay(mariadbReplica, false);
+    await maria.drop();
+  }
 });
 
 test("SQLite", async () => {
