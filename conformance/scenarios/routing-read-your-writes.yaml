@@ -1,0 +1,76 @@
+scenario: routing-read-your-writes
+schema: shop
+requires: [replica-read-your-writes]
+replica: true
+steps:
+  # Without a session, read-your-writes has no writes to wait for. The
+  # table is still empty, so the outcomes compare across runtimes.
+  - op: select
+    from: tenants
+    shape: tenant_full
+    consistency: read_your_writes
+    expect: { events: [{ replica: true }] }
+
+  - op: tenants.insert
+    input: { name: acme }
+
+  # A session's writes are read back from a replica once it has replayed them.
+  - op: session
+  - op: tenants.insert
+    input: { name: seen }
+  - op: select
+    from: tenants
+    shape: tenant_full
+    filter: [{ column: name, op: eq, value: seen }]
+    consistency: read_your_writes
+    wait: 5s
+    expect:
+      rows: [{ name: seen }]
+      events: [{ replica: true }]
+
+  # Lag is injected by pausing the replica's replay.
+  - op: pause_replay
+  - op: session
+  - op: tenants.insert
+    input: { name: late }
+  # A replica that has not replayed the session's writes is not used: the
+  # read falls back to the primary, after waiting with Wait, or fails with
+  # OrFail.
+  - op: select
+    from: tenants
+    shape: tenant_full
+    filter: [{ column: name, op: eq, value: late }]
+    consistency: read_your_writes
+    expect:
+      rows: [{ name: late }]
+      events: [{ replica: false }]
+  - op: select
+    from: tenants
+    shape: tenant_full
+    filter: [{ column: name, op: eq, value: late }]
+    consistency: read_your_writes
+    wait: 100ms
+    expect:
+      rows: [{ name: late }]
+      events: [{ replica: false }]
+  - op: select
+    from: tenants
+    shape: tenant_full
+    consistency: read_your_writes
+    wait: 100ms
+    or_fail: true
+    expect: { error: { class: ReplicaUnavailable } }
+
+  # Once replay resumes, the replica replays the session's writes, and the
+  # read waits for it. The wait covers the catch-up, which takes longer
+  # while other tests write.
+  - op: resume_replay
+  - op: select
+    from: tenants
+    shape: tenant_full
+    filter: [{ column: name, op: eq, value: late }]
+    consistency: read_your_writes
+    wait: 15s
+    expect:
+      rows: [{ name: late }]
+      events: [{ replica: true }]
