@@ -2,6 +2,7 @@ package sqlserver_test
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/thec1oud/dql/dialects/sqlserver"
@@ -82,8 +83,13 @@ func TestViolations(t *testing.T) {
 
 func TestLimits(t *testing.T) {
 	p := sqlserver.Profile()
-	if p.GetMaxParams() != 2098 || p.GetReplication() != nil ||
-		!slices.Equal(p.GetConsistencyLevels(), []irv1.ConsistencyLevel{irv1.ConsistencyLevel_CONSISTENCY_PRIMARY}) ||
+	// Replicas serve any and bounded reads, by their lag; read-your-writes
+	// runs on the primary, so no positions are read.
+	r := p.GetReplication()
+	if p.GetMaxParams() != 2098 || r.GetPosition() != "" || r.GetReplayed() != "" || !strings.Contains(r.GetLag(), "dm_hadr_database_replica_states") ||
+		!slices.Equal(p.GetConsistencyLevels(), []irv1.ConsistencyLevel{
+			irv1.ConsistencyLevel_CONSISTENCY_PRIMARY, irv1.ConsistencyLevel_CONSISTENCY_ANY, irv1.ConsistencyLevel_CONSISTENCY_BOUNDED_STALENESS,
+		}) ||
 		!slices.Equal(p.GetStatementModes(), []irv1.StatementMode{irv1.StatementMode_STATEMENT_MODE_PREPARE}) {
 		t.Errorf("profile %v", p)
 	}

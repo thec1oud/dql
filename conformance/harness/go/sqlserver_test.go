@@ -2,14 +2,15 @@ package harness
 
 import (
 	"context"
-	"errors"
+	"database/sql"
+	"net/url"
 	"os"
 	"path/filepath"
 	"testing"
 )
 
-// SQL Server injects no serialization failure and has no replica, and a
-// database whose DDL fails is dropped.
+// SQL Server injects no serialization failure, a replay on no server
+// fails, and a database whose DDL fails is dropped.
 func TestSQLServerSchema(t *testing.T) {
 	ctx := context.Background()
 	base := os.Getenv("DQL_TEST_SQLSERVER_URL")
@@ -29,8 +30,8 @@ func TestSQLServerSchema(t *testing.T) {
 	if err := injectSQLServer(ctx, "", Inject{Delay: "soon", Times: 1}); err == nil {
 		t.Error("a bad delay is injected")
 	}
-	if err := replaySQLServer(ctx, "", true); !errors.Is(err, errNoReplica) {
-		t.Error(err)
+	if err := replaySQLServer(ctx, "odbc:server=%zz;=", true); err == nil {
+		t.Error("a replay on no server")
 	}
 	bad := filepath.Join(t.TempDir(), "bad.sql")
 	os.WriteFile(bad, []byte("NOT SQL"), 0o644)
@@ -53,4 +54,44 @@ func TestSQLServerSchema(t *testing.T) {
 			t.Error("no error")
 		}
 	}
+}
+
+// A connection to the availability group's listener, the primary's
+// address, with read-only intent and a database of the group, is routed to
+// the readable secondary, through go-mssqldb as through tedious, so a
+// replica's DSN may name the listener when its routing list holds one
+// secondary.
+func TestSQLServerListener(t *testing.T) {
+	base, replicaBase := os.Getenv("DQL_TEST_SQLSERVER_URL"), os.Getenv("DQL_TEST_SQLSERVER_REPLICA_URL")
+	if replicaBase == "" {
+		t.Skip("DQL_TEST_SQLSERVER_REPLICA_URL is not set")
+	}
+	ctx := context.Background()
+	dsn, drop, err := databaseSQLServer(ctx, base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(drop)
+	replica := replicaOfSQLServer(t, dsn, replicaBase)
+	listener, _ := url.Parse(dsn)
+	q := listener.Query()
+	q.Set("ApplicationIntent", "ReadOnly")
+	listener.RawQuery = q.Encode()
+	var secondary, routed string
+	if err := queryServerName(ctx, replica, &secondary); err != nil {
+		t.Fatal(err)
+	}
+	if err := queryServerName(ctx, listener.String(), &routed); err != nil || routed != secondary {
+		t.Errorf("the listener routed to %q, not the secondary %q: %v", routed, secondary, err)
+	}
+}
+
+// queryServerName reads the name of the server dsn connects to.
+func queryServerName(ctx context.Context, dsn string, name *string) error {
+	db, err := sql.Open("sqlserver", dsn)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	return db.QueryRowContext(ctx, "SELECT @@SERVERNAME").Scan(name)
 }

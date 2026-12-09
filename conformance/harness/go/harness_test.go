@@ -25,15 +25,17 @@ var root = filepath.Join("..", "..", "..")
 // replica of that server and how to find a database's copy there:
 // DQL_TEST_POSTGRES_REPLICA_URL's streaming replica of
 // DQL_TEST_POSTGRES_URL's server, DQL_TEST_MYSQL_REPLICA_URL's GTID
-// replica of DQL_TEST_MYSQL_URL's, and DQL_TEST_MARIADB_REPLICA_URL's
-// GTID replica of DQL_TEST_MARIADB_URL's.
+// replica of DQL_TEST_MYSQL_URL's, DQL_TEST_MARIADB_REPLICA_URL's GTID
+// replica of DQL_TEST_MARIADB_URL's, and DQL_TEST_SQLSERVER_REPLICA_URL's
+// readable secondary of DQL_TEST_SQLSERVER_URL's availability group.
 var replicas = map[string]struct {
 	env string
 	of  func(t *testing.T, dsn, base string) string
 }{
-	"DQL_TEST_POSTGRES_URL": {"DQL_TEST_POSTGRES_REPLICA_URL", replicaOf},
-	"DQL_TEST_MYSQL_URL":    {"DQL_TEST_MYSQL_REPLICA_URL", replicaOfMySQL},
-	"DQL_TEST_MARIADB_URL":  {"DQL_TEST_MARIADB_REPLICA_URL", replicaOfMariaDB},
+	"DQL_TEST_POSTGRES_URL":  {"DQL_TEST_POSTGRES_REPLICA_URL", replicaOf},
+	"DQL_TEST_MYSQL_URL":     {"DQL_TEST_MYSQL_REPLICA_URL", replicaOfMySQL},
+	"DQL_TEST_MARIADB_URL":   {"DQL_TEST_MARIADB_REPLICA_URL", replicaOfMariaDB},
+	"DQL_TEST_SQLSERVER_URL": {"DQL_TEST_SQLSERVER_REPLICA_URL", replicaOfSQLServer},
 }
 
 // open creates a database of the schema on the server its URLEnv names and
@@ -154,6 +156,77 @@ func replicaOfMariaDB(t *testing.T, dsn, base string) string {
 	cfg.DBName = d.DBName
 	return cfg.FormatDSN()
 }
+
+// replicaOfSQLServer adds the database at dsn to the availability group of
+// its server, which seeds it to the readable secondary at base, and returns
+// the database's DSN there once the secondary serves reads of it.
+func replicaOfSQLServer(t *testing.T, dsn, base string) string {
+	t.Helper()
+	ctx := context.Background()
+	d, _ := url.Parse(dsn)
+	name := d.Query().Get("database")
+	u, err := url.Parse(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A connection with read-only intent names its database.
+	on := func(database string) string {
+		q := u.Query()
+		q.Set("database", database)
+		u.RawQuery = q.Encode()
+		return u.String()
+	}
+	if err := runSQLServer(ctx, on("master"), sqlserverForget); err != nil {
+		t.Fatal(err)
+	}
+	if err := runSQLServer(ctx, dsn, sqlserverJoin(name)); err != nil {
+		t.Fatal(err)
+	}
+	replica := on(name)
+	deadline := time.Now().Add(90 * time.Second)
+	for {
+		c, cancel := context.WithTimeout(ctx, 5*time.Second)
+		err := runSQLServer(c, replica, sqlserverReadable)
+		cancel()
+		if err == nil {
+			return replica
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("the secondary does not serve %s: %v", name, err)
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+}
+
+// sqlserverForget drops, on a secondary, the copies of databases that have
+// left the availability group: a database the tests drop leaves the group
+// on the primary, which leaves its copy restoring.
+const sqlserverForget = `DECLARE @drop nvarchar(max) = (SELECT STRING_AGG(N'DROP DATABASE ' + QUOTENAME(d.name), N'; ')
+  FROM sys.databases d WHERE d.state_desc = N'RESTORING' AND d.name LIKE N'conformance[_]%'
+  AND NOT EXISTS (SELECT 1 FROM sys.dm_hadr_database_replica_states rs WHERE rs.database_id = d.database_id));
+IF @drop IS NOT NULL EXEC (@drop);`
+
+// sqlserverJoin adds database name to the server's availability group,
+// unless it is there: in full recovery, after a full backup, as automatic
+// seeding requires.
+func sqlserverJoin(name string) string {
+	return `IF NOT EXISTS (SELECT 1 FROM sys.availability_databases_cluster WHERE database_name = '` + name + `') BEGIN
+DECLARE @add nvarchar(max) = N'ALTER AVAILABILITY GROUP ' + QUOTENAME((SELECT name FROM sys.availability_groups)) + N' ADD DATABASE ` + name + `';
+USE master;
+ALTER DATABASE ` + name + ` SET RECOVERY FULL;
+BACKUP DATABASE ` + name + ` TO DISK = N'NUL';
+EXEC (@add);
+END`
+}
+
+// sqlserverReadable reads a table of a secondary's database, which fails
+// until the secondary is synchronizing it and blocks until its row versions
+// are available, up to 20 seconds after it starts up.
+const sqlserverReadable = `IF NOT EXISTS (SELECT 1 FROM sys.dm_hadr_database_replica_states
+  WHERE database_id = DB_ID() AND is_local = 1 AND synchronization_state IN (1, 2)) THROW 50000, 'not synchronizing', 1;
+DECLARE @read nvarchar(max) = N'SELECT COUNT(*) FROM ' + ISNULL((SELECT TOP (1) QUOTENAME(SCHEMA_NAME(schema_id)) + N'.' + QUOTENAME(name)
+  FROM sys.tables WHERE is_ms_shipped = 0 ORDER BY object_id), N'sys.objects');
+EXEC (@read);`
 
 // mariadbLag reports whether a MariaDB server of version, as VERSION()
 // gives it, reports a replica's lag: 11.6 and newer.

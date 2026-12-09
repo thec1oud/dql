@@ -44,7 +44,7 @@ function isServerError(e: unknown): e is ServerError {
 /** ignore drops an error that needs no answer: a connection's that breaks while idle. */
 function ignore(): void {}
 
-/** config reads a sqlserver:// URL as tedious's configuration. */
+/** config reads a sqlserver:// URL as tedious's configuration. ApplicationIntent=ReadOnly connects with read-only intent, which an availability group's listener routes to a readable secondary. */
 export function config(dsn: string): ConnectionConfiguration {
   const u = new URL(dsn);
   if (u.protocol !== "sqlserver:") {
@@ -61,6 +61,7 @@ export function config(dsn: string): ConnectionConfiguration {
       ...(database === undefined ? {} : { database }),
       encrypt: yes("encrypt"),
       trustServerCertificate: yes("trustservercertificate"),
+      readOnlyIntent: /^readonly$/i.test(q.get("applicationintent") ?? ""),
       useUTC: true,
       rowCollectionOnRequestCompletion: false,
       ...(q.has("connection timeout") ? { connectTimeout: Number(q.get("connection timeout")) * 1000 } : {}),

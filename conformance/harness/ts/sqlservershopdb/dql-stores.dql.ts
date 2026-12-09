@@ -2286,7 +2286,7 @@ export class UserScopedReadQueries implements UserScopedReadQuerier {
       sql: "SELECT u.id AS author_id, u.display_name, count(p.id) AS posts\nFROM app.users u\nLEFT JOIN app.posts p ON p.author_id = u.id\nWHERE u.tenant_id = @p1\nGROUP BY u.id, u.display_name",
       args: [this.scope.tenantId],
       types: ["sys.uniqueidentifier"],
-      consistency: Consistency.primary,
+      consistency: Consistency.any,
     };
     return allOf(this.h, st, decodeAuthorPostCountsRow);
   }
@@ -2425,7 +2425,7 @@ export class UnscopedReadQueries implements UnscopedReadQuerier {
       sql: "SELECT u.id AS author_id, u.display_name, count(p.id) AS posts\nFROM app.users u\nLEFT JOIN app.posts p ON p.author_id = u.id\nWHERE u.tenant_id = @p1\nGROUP BY u.id, u.display_name",
       args: [scope.tenantId],
       types: ["sys.uniqueidentifier"],
-      consistency: Consistency.primary,
+      consistency: Consistency.any,
     };
     return allOf(this.h, st, decodeAuthorPostCountsRow);
   }

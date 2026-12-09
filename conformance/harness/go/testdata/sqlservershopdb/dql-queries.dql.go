@@ -191,7 +191,7 @@ func (q userScopedQueries) AuthorPostCounts(ctx context.Context) ([]AuthorPostCo
 		SQL:         "SELECT u.id AS author_id, u.display_name, count(p.id) AS posts\nFROM app.users u\nLEFT JOIN app.posts p ON p.author_id = u.id\nWHERE u.tenant_id = @p1\nGROUP BY u.id, u.display_name",
 		Args:        []any{q.scope.TenantID},
 		Types:       []string{"sys.uniqueidentifier"},
-		Consistency: dql.Primary,
+		Consistency: dql.Any,
 	}
 	return dql.AllOf(ctx, q.h, st, decodeAuthorPostCountsRow)
 }
@@ -336,7 +336,7 @@ func (q unscopedQueries) AuthorPostCounts(ctx context.Context, scope UserScope) 
 		SQL:         "SELECT u.id AS author_id, u.display_name, count(p.id) AS posts\nFROM app.users u\nLEFT JOIN app.posts p ON p.author_id = u.id\nWHERE u.tenant_id = @p1\nGROUP BY u.id, u.display_name",
 		Args:        []any{scope.TenantID},
 		Types:       []string{"sys.uniqueidentifier"},
-		Consistency: dql.Primary,
+		Consistency: dql.Any,
 	}
 	return dql.AllOf(ctx, q.h, st, decodeAuthorPostCountsRow)
 }

@@ -1,19 +1,60 @@
-# A SQL Server 2022 on port 1433, for the tests of sqlserver-live (guide
-# M6). SQLSERVER_VERSION picks the image's tag, 2022-latest by default; dql
+# A SQL Server 2022 on port 1433 with a readable secondary on 14331, for the
+# tests of sqlserver-live and the conformance scenarios (guide M6).
+# SQLSERVER_VERSION picks the image's tag, 2022-latest by default; dql
 # supports SQL Server 2022 and newer. sa's password meets the server's
 # complexity rule.
 #
+# The two form a read-scale availability group, dql, with no cluster
+# manager (CLUSTER_TYPE = NONE), which the secondary sets up as it starts
+# (ag.sh). A database joins it once the tests add it, and is seeded to the
+# secondary. The group's listener, dql-listener, is the primary's address
+# on port 1433: a connection there with ApplicationIntent=ReadOnly to a
+# database of the group is routed to the secondary, at the address a client
+# on this host reaches it by. Replicas serve any and bounded reads (§22.5).
+#
 #   docker compose -f conformance/sqlserver/compose.yaml up -d --wait
 #   DQL_TEST_SQLSERVER_URL='sqlserver://sa:Dql-Test-2026!@localhost:1433'
+#   DQL_TEST_SQLSERVER_REPLICA_URL='sqlserver://sa:Dql-Test-2026!@localhost:14331?ApplicationIntent=ReadOnly'
+x-sqlserver: &sqlserver
+  image: mcr.microsoft.com/mssql/server:${SQLSERVER_VERSION:-2022-latest}
+  environment:
+    ACCEPT_EULA: "Y"
+    MSSQL_SA_PASSWORD: Dql-Test-2026!
+    MSSQL_ENABLE_HADR: "1"
+    MSSQL_MEMORY_LIMIT_MB: "2048"
 services:
   sqlserver:
-    image: mcr.microsoft.com/mssql/server:${SQLSERVER_VERSION:-2022-latest}
-    environment:
-      ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: Dql-Test-2026!
+    <<: *sqlserver
+    hostname: sqlserver
     ports: ["1433:1433"]
+    networks:
+      ag: { ipv4_address: 10.231.7.10 }
     healthcheck:
       test: /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P 'Dql-Test-2026!' -Q 'SELECT 1' -b
       interval: 2s
       timeout: 5s
       retries: 90
+  sqlserver-secondary:
+    <<: *sqlserver
+    hostname: sqlserver-secondary
+    command: [bash, /ag/ag.sh]
+    ports: ["14331:1433"]
+    networks:
+      ag: { ipv4_address: 10.231.7.11 }
+    volumes:
+      - ./ag.sh:/ag/ag.sh:ro
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    healthcheck:
+      # Up once it is a secondary of the group, connected to the primary.
+      test: >-
+        /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P 'Dql-Test-2026!' -b -Q
+        "IF NOT EXISTS (SELECT 1 FROM sys.dm_hadr_availability_replica_states WHERE is_local = 1 AND role = 2 AND connected_state = 1) THROW 50000, 'not a secondary yet', 1"
+      interval: 2s
+      timeout: 5s
+      retries: 90
+networks:
+  ag:
+    ipam:
+      config: [{ subnet: 10.231.7.0/24 }]

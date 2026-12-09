@@ -77,6 +77,11 @@ var Dialect = dql.Dialect{
 			{Catalog: "shop", Schema: "app", Object: "users", Class: dql.ClassNotNullViolation, Name: "version"}:                       {Name: "version", Kind: dql.ConstraintNotNull},
 		},
 	},
+	Replication: &dql.Replication{
+		Position: "",
+		Lag:      "SELECT CAST(CASE WHEN rs.synchronization_state NOT IN (1, 2) THEN NULL WHEN rs.redo_queue_size = 0 THEN 0 ELSE DATEDIFF_BIG(MICROSECOND, rs.last_commit_time, SYSDATETIME()) / 1000000.0 END AS float) FROM (SELECT 1 AS one) o LEFT JOIN sys.dm_hadr_database_replica_states rs ON rs.database_id = DB_ID() AND rs.is_local = 1 AND rs.is_primary_replica = 0",
+		Replayed: "",
+	},
 	MaxParams:      2098,
 	StatementModes: []dql.StatementMode{dql.ModePrepare},
 }

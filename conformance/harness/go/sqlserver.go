@@ -3,7 +3,6 @@ package harness
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"net/url"
 	"os"
@@ -28,7 +27,9 @@ import (
 // testdata/sqlservervariantdb. Its statements are always prepared. A
 // trigger cannot raise SQL Server's own error numbers, so deadlocks and lock
 // timeouts are real ones against a second session; SQL Server has no
-// serialization failure outside snapshot isolation, and no replica yet.
+// serialization failure outside snapshot isolation. Its replica is a
+// readable secondary of an availability group, which runs read-your-writes
+// reads on the primary, so the read-your-writes scenario skips it.
 var SQLServerSchemas = map[string]Schema{
 	"shop": {
 		DDL:      []string{"conformance/schemas/sqlserver/shop.sql", "conformance/schemas/sqlserver/inject.sql"},
@@ -36,7 +37,7 @@ var SQLServerSchemas = map[string]Schema{
 		URLEnv:   "DQL_TEST_SQLSERVER_URL",
 		Database: databaseSQLServer,
 		Modes:    []dql.StatementMode{dql.ModePrepare},
-		Features: []string{"deadlock", "lock-timeout", "named-foreign-keys", "params-2100", "returning", "stall"},
+		Features: []string{"deadlock", "lock-timeout", "named-foreign-keys", "params-2100", "replica", "returning", "stall"},
 		Exec:     runSQLServer,
 		Open:     opener(func() dql.Driver { return dqlsqlserver.New() }, sqlservershopdb.NewExecutor, sqlservershopdb.New),
 		Tables: map[string]any{
@@ -111,7 +112,7 @@ var SQLServerSchemas = map[string]Schema{
 		URLEnv:   "DQL_TEST_SQLSERVER_URL",
 		Database: databaseSQLServer,
 		Modes:    []dql.StatementMode{dql.ModePrepare},
-		Features: []string{"deadlock", "lock-timeout", "named-foreign-keys", "params-2100", "returning", "stall"},
+		Features: []string{"deadlock", "lock-timeout", "named-foreign-keys", "params-2100", "replica", "returning", "stall"},
 		Exec:     runSQLServer,
 		Open:     opener(func() dql.Driver { return dqlsqlserver.New() }, sqlservervariantdb.NewExecutor, sqlservervariantdb.New),
 		Tables: map[string]any{
@@ -286,11 +287,16 @@ WHERE database_id = DB_ID() AND session_id <> @@SPID AND is_user_process = 1`).S
 	return nil
 }
 
-// replaySQLServer reports that SQL Server's schemas have no replica.
-func replaySQLServer(context.Context, string, bool) error { return errNoReplica }
-
-// errNoReplica is the error of pausing a replica that is not there.
-var errNoReplica = errors.New("the SQL Server schemas have no replica")
+// replaySQLServer suspends or resumes data movement to the readable
+// secondary at dsn, for its database: suspended, it neither receives nor
+// redoes the primary's log, and reports no lag.
+func replaySQLServer(ctx context.Context, dsn string, pause bool) error {
+	verb := "RESUME"
+	if pause {
+		verb = "SUSPEND"
+	}
+	return runSQLServer(ctx, dsn, "DECLARE @alter nvarchar(max) = N'ALTER DATABASE ' + QUOTENAME(DB_NAME()) + N' SET HADR "+verb+"'; USE master; EXEC (@alter)")
+}
 
 // batches splits a script at its GO lines, as sqlcmd does.
 var batches = regexp.MustCompile(`(?im)^[ \t]*GO[ \t]*$`)
@@ -315,8 +321,13 @@ func databaseSQLServer(ctx context.Context, base string, ddl ...string) (string,
 	if err := runSQLServer(ctx, base, "CREATE DATABASE "+name); err != nil {
 		return "", nil, err
 	}
+	// A database an availability group holds leaves it first.
 	drop := func() {
-		runSQLServer(ctx, base, "IF DB_ID('"+name+"') IS NOT NULL BEGIN ALTER DATABASE "+name+" SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE "+name+" END")
+		runSQLServer(ctx, base, `DECLARE @ag sysname = (SELECT g.name FROM sys.availability_databases_cluster d
+  JOIN sys.availability_groups g ON g.group_id = d.group_id WHERE d.database_name = '`+name+`');
+DECLARE @remove nvarchar(max) = N'ALTER AVAILABILITY GROUP ' + QUOTENAME(@ag) + N' REMOVE DATABASE `+name+`';
+IF @ag IS NOT NULL EXEC (@remove);
+IF DB_ID('`+name+`') IS NOT NULL BEGIN ALTER DATABASE `+name+` SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE `+name+` END`)
 	}
 	q := u.Query()
 	q.Set("database", name)

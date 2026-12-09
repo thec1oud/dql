@@ -356,7 +356,8 @@ describe("connections", () => {
       authentication: { options: { userName: "u@x", password: "p:y" } },
       options: { port: 1433, database: "d", encrypt: true, trustServerCertificate: true, connectTimeout: 3000 },
     });
-    expect(config("sqlserver://h:1444").options).toMatchObject({ port: 1444, encrypt: false });
+    expect(config("sqlserver://h:1444").options).toMatchObject({ port: 1444, encrypt: false, readOnlyIntent: false });
+    expect(config("sqlserver://h?ApplicationIntent=ReadOnly").options).toMatchObject({ readOnlyIntent: true });
     expect(() => config("postgres://h")).toThrow("not sqlserver:");
   });
 

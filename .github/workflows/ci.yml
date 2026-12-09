@@ -46,13 +46,14 @@ jobs:
       DQL_TEST_MARIADB_URL: root:root@tcp(localhost:3307)/
       DQL_TEST_MARIADB_REPLICA_URL: root:root@tcp(localhost:3309)/
       DQL_TEST_SQLSERVER_URL: sqlserver://sa:Dql-Test-2026!@localhost:1433
+      DQL_TEST_SQLSERVER_REPLICA_URL: sqlserver://sa:Dql-Test-2026!@localhost:14331?ApplicationIntent=ReadOnly
     steps:
       - uses: actions/checkout@v4
       - name: start Postgres with a streaming replica
         run: docker compose -f conformance/replica/compose.yaml up -d --wait
       - name: start MySQL and MariaDB, each with a replica
         run: docker compose -f conformance/mysql/compose.yaml up -d --wait
-      - name: start SQL Server
+      - name: start SQL Server with a readable secondary
         run: docker compose -f conformance/sqlserver/compose.yaml up -d --wait
       - uses: oven-sh/setup-bun@v2
         with:
@@ -90,6 +91,7 @@ jobs:
       DQL_TEST_MARIADB_URL: root:root@tcp(localhost:3307)/
       DQL_TEST_MARIADB_REPLICA_URL: root:root@tcp(localhost:3309)/
       DQL_TEST_SQLSERVER_URL: sqlserver://sa:Dql-Test-2026!@localhost:1433
+      DQL_TEST_SQLSERVER_REPLICA_URL: sqlserver://sa:Dql-Test-2026!@localhost:14331?ApplicationIntent=ReadOnly
     steps:
       - uses: actions/checkout@v4
       - name: start Postgres ${{ matrix.postgres }} with a streaming replica
@@ -98,7 +100,7 @@ jobs:
         run: docker compose -f conformance/replica/compose.yaml up -d --wait
       - name: start MySQL and MariaDB, each with a replica
         run: docker compose -f conformance/mysql/compose.yaml up -d --wait
-      - name: start SQL Server
+      - name: start SQL Server with a readable secondary
         run: docker compose -f conformance/sqlserver/compose.yaml up -d --wait
       - uses: oven-sh/setup-bun@v2
         with:
@@ -130,6 +132,7 @@ jobs:
       DQL_TEST_MARIADB_URL: root:root@tcp(localhost:3307)/
       DQL_TEST_MARIADB_REPLICA_URL: root:root@tcp(localhost:3309)/
       DQL_TEST_SQLSERVER_URL: sqlserver://sa:Dql-Test-2026!@localhost:1433
+      DQL_TEST_SQLSERVER_REPLICA_URL: sqlserver://sa:Dql-Test-2026!@localhost:14331?ApplicationIntent=ReadOnly
     steps:
       - uses: actions/checkout@v4
       - name: start Postgres with a streaming replica
@@ -138,7 +141,7 @@ jobs:
         env:
           MARIADB_VERSION: ${{ matrix.mariadb }}
         run: docker compose -f conformance/mysql/compose.yaml up -d --wait
-      - name: start SQL Server
+      - name: start SQL Server with a readable secondary
         run: docker compose -f conformance/sqlserver/compose.yaml up -d --wait
       - uses: oven-sh/setup-bun@v2
         with:
@@ -177,7 +180,7 @@ jobs:
         run: docker compose -f conformance/mysql/compose.yaml up -d --wait mysql
       - name: start SQL Server
         working-directory: .
-        run: docker compose -f conformance/sqlserver/compose.yaml up -d --wait
+        run: docker compose -f conformance/sqlserver/compose.yaml up -d --wait sqlserver
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.4.4"
@@ -202,6 +205,7 @@ jobs:
       DQL_TEST_MARIADB_URL: root:root@tcp(localhost:3307)/
       DQL_TEST_MARIADB_REPLICA_URL: root:root@tcp(localhost:3309)/
       DQL_TEST_SQLSERVER_URL: sqlserver://sa:Dql-Test-2026!@localhost:1433
+      DQL_TEST_SQLSERVER_REPLICA_URL: sqlserver://sa:Dql-Test-2026!@localhost:14331?ApplicationIntent=ReadOnly
     defaults:
       run:
         working-directory: conformance/harness/ts
@@ -213,7 +217,7 @@ jobs:
       - name: start MySQL and MariaDB, each with a replica
         working-directory: .
         run: docker compose -f conformance/mysql/compose.yaml up -d --wait
-      - name: start SQL Server
+      - name: start SQL Server with a readable secondary
         working-directory: .
         run: docker compose -f conformance/sqlserver/compose.yaml up -d --wait
       - uses: oven-sh/setup-bun@v2
