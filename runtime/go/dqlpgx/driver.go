@@ -56,7 +56,7 @@ func (d *Driver) Open(_ context.Context, c dql.PoolConfig) (dql.Pool, error) {
 				return err
 			}
 		}
-		return d.register(ctx, conn)
+		return d.register(ctx, conn, c.Declared)
 	}
 	p, err := pgxpool.NewWithConfig(context.Background(), cfg)
 	if err != nil {
@@ -75,18 +75,45 @@ var modes = map[dql.StatementMode]pgx.QueryExecMode{
 	dql.ModeSimple:   pgx.QueryExecModeSimpleProtocol,
 }
 
-// register loads the driver's types and their array types into conn's type
-// map, one type at a time, since a type's dependencies must be registered
-// before it loads.
-func (d *Driver) register(ctx context.Context, conn *pgx.Conn) error {
+// register registers on conn the types type plugins declared, then loads
+// the driver's types, each with its array type, one type at a time, since
+// a type's dependencies must be registered before it loads.
+//
+// pgx loads no base type by name, so a declared type is registered with the
+// codec of what its values travel as, text or bytea, under the OID the
+// server gives its name; its array type, and any domain or composite type
+// over it among the driver's types, then load as usual (§8.3).
+func (d *Driver) register(ctx context.Context, conn *pgx.Conn, declared []dql.DeclaredType) error {
+	m := conn.TypeMap()
+	var loads [][]string
+	for _, t := range declared {
+		var oid uint32
+		if err := conn.QueryRow(ctx, "SELECT coalesce(to_regtype($1)::oid, 0)", t.Name).Scan(&oid); err != nil {
+			return err
+		}
+		if oid == 0 {
+			return fmt.Errorf("dqlpgx: no type %s", t.Name)
+		}
+		var codec pgtype.Codec = pgtype.TextCodec{}
+		if t.Bytes {
+			codec = pgtype.ByteaCodec{}
+		}
+		m.RegisterType(&pgtype.Type{Name: t.Name, OID: oid, Codec: codec})
+		loads = append(loads, []string{arrayName(t.Name)})
+	}
 	for _, t := range d.types {
-		types, err := conn.LoadTypes(ctx, []string{t, arrayName(t)})
+		loads = append(loads, []string{t, arrayName(t)})
+	}
+	// A declared type's array type is loaded if it has one; each of the
+	// driver's types must exist.
+	for i, names := range loads {
+		types, err := conn.LoadTypes(ctx, names)
 		if err != nil {
 			return err
 		}
-		conn.TypeMap().RegisterTypes(types)
-		if _, ok := conn.TypeMap().TypeForName(t); !ok {
-			return fmt.Errorf("dqlpgx: no type %s", t)
+		m.RegisterTypes(types)
+		if _, ok := m.TypeForName(names[0]); !ok && i >= len(declared) {
+			return fmt.Errorf("dqlpgx: no type %s", names[0])
 		}
 	}
 	return nil

@@ -58,6 +58,8 @@ type Dialect struct {
 	Replication    *Replication
 	MaxParams      int
 	StatementModes []StatementMode
+	// The types type plugins declared, for the driver (§8.3).
+	Declared []DeclaredType
 }
 
 // Option configures an Executor.
@@ -229,7 +231,7 @@ func (e *Executor) openPool(ctx context.Context, source string, c ConnConfig, mo
 			return nil, fmt.Errorf("dql: source %s: environment variable %s is not set", source, v)
 		}
 	}
-	pool, err := e.driver.Open(ctx, PoolConfig{DSN: dsn, MaxConns: c.MaxConns, Setup: e.dialect.Setup, Mode: mode})
+	pool, err := e.driver.Open(ctx, PoolConfig{DSN: dsn, MaxConns: c.MaxConns, Setup: e.dialect.Setup, Mode: mode, Declared: e.dialect.Declared})
 	if err != nil {
 		return nil, &ConnectionError{Origin: Origin{Dialect: e.dialect.Name}, Source: source, Err: err}
 	}
