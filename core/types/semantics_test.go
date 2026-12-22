@@ -39,12 +39,15 @@ func collatedOpaque() *irv1.Bundle {
 	users := n.Tables[len(n.Tables)-1]
 	users.Columns[0].Collation = &irv1.Collation{Name: "default"}
 	users.Columns[1].Collation = &irv1.Collation{Name: "default"}
+	users.Columns[2].Collation = &irv1.Collation{Name: "default"}
 	users.Columns = append(users.Columns,
 		&irv1.Column{Name: id("icu"), Type: tOpaque("public", "citext"), Collation: &irv1.Collation{Name: "und-x-icu"}},
 		&irv1.Column{Name: id("known"), Type: tOpaque("public", "citext"),
 			Collation: &irv1.Collation{Name: "default", CaseSensitive: tru, AccentSensitive: tru, Deterministic: tru}},
 		&irv1.Column{Name: id("plain"), Type: tText, Collation: &irv1.Collation{Name: "default"}},
 		&irv1.Column{Name: id("bare"), Type: tOpaque("public", "citext")},
+		&irv1.Column{Name: id("handles"), Type: tArray(tDomain(qn("shop", "app", "handle")), 1), Collation: &irv1.Collation{Name: "C"}},
+		&irv1.Column{Name: id("looped"), Type: tDomain(qn("shop", "app", "loop")), Collation: &irv1.Collation{Name: "default"}},
 	)
 	for _, d := range n.Domains {
 		if d.GetName().GetStored() == "inner_handle" {
@@ -134,6 +137,12 @@ func TestApplySemantics(t *testing.T) {
 			&irv1.Collation{Name: "default", CaseSensitive: unk, AccentSensitive: tru, PadSpace: fls, Deterministic: tru}},
 		{"text", column(b, "users", "plain").GetCollation(), &irv1.Collation{Name: "default"}},
 		{"no collation", column(b, "users", "bare").GetCollation(), nil},
+		// A column of a domain over citext is of citext, as is one of an
+		// array of such a domain; a domain that loops is of no type.
+		{"a domain column", column(b, "users", "handle").GetCollation(), declared},
+		{"an array of a domain", column(b, "users", "handles").GetCollation(),
+			&irv1.Collation{Name: "C", CaseSensitive: fls, AccentSensitive: tru, PadSpace: fls, Deterministic: tru}},
+		{"a looping domain", column(b, "users", "looped").GetCollation(), &irv1.Collation{Name: "default"}},
 		{"a domain", domain(b, "inner_handle").GetCollation(), declared},
 		{"an attribute", ns(b).GetComposites()[len(ns(b).GetComposites())-1].GetAttributes()[0].GetCollation(),
 			&irv1.Collation{Name: "C", CaseSensitive: fls, AccentSensitive: tru, PadSpace: fls, Deterministic: tru}},

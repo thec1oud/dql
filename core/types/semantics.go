@@ -60,8 +60,8 @@ type Declared struct {
 // The accepted declarations go to b.TypeSemantics, with plugin and version
 // filled in, collations and operators sorted, sorted by native namespace and
 // object. Every opaque occurrence of a declared type gets its behaves_as.
-// Every column and domain of a declared type, directly or through arrays,
-// whose collation is one the declaration lists takes the declared facts
+// Every column and domain of a declared type, directly or through arrays
+// and domains, whose collation is one the declaration lists takes the declared facts
 // where its own are unknown; a known fact that differs becomes unknown, with
 // a warning. A plugin that declared nothing gets a warning.
 func ApplySemantics(b *irv1.Bundle, declared []Declared) []*irv1.Diagnostic {
@@ -149,9 +149,11 @@ func ApplySemantics(b *irv1.Bundle, declared []Declared) []*irv1.Diagnostic {
 			}
 		})
 	})
+	ix := NewIndex(b)
 	collated(b, func(what string, target *irv1.QualifiedName, t *irv1.Type, coll *irv1.Collation) {
-		decl := byNative[keyOf(opaqueElement(t).GetNative().GetName())]
-		if decl == nil || opaqueElement(t).GetOpaque() == nil || coll == nil || !slices.Contains(decl.GetCollations(), coll.GetName()) {
+		t = ix.opaqueElement(t)
+		decl := byNative[keyOf(t.GetNative().GetName())]
+		if decl == nil || t.GetOpaque() == nil || coll == nil || !slices.Contains(decl.GetCollations(), coll.GetName()) {
 			return
 		}
 		fill := func(fact string, own *irv1.Tristate, declared irv1.Tristate) {
@@ -216,12 +218,22 @@ func kindName(t *irv1.Type) string {
 	return "nothing"
 }
 
-// opaqueElement returns t, or the innermost element of an array t.
-func opaqueElement(t *irv1.Type) *irv1.Type {
-	for t.GetArray() != nil {
-		t = t.GetArray().GetElement()
+// opaqueElement follows arrays to their elements and domains to their
+// bases, so a column of a domain over a declared type, or of an array of
+// one, is of that type. It returns nil when a domain does not resolve or a
+// chain loops.
+func (ix *Index) opaqueElement(t *irv1.Type) *irv1.Type {
+	for {
+		if a := t.GetArray(); a != nil {
+			t = a.GetElement()
+			continue
+		}
+		u := ix.Underlying(t)
+		if u == t {
+			return t
+		}
+		t = u
 	}
-	return t
 }
 
 // sortedSet returns ss sorted, without duplicates.
