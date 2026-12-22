@@ -102,7 +102,31 @@ func (c *process) handshake(hello *irv1.CoreHello, kind irv1.PluginKind) error {
 
 func (c *process) Handshake() *irv1.PluginHandshake { return c.hs }
 
-func (c *process) Invoke(_ context.Context, in *irv1.Invoke) (*irv1.InvokeResult, error) {
+// Invoke sends in and waits for the plugin's answer. When ctx ends first,
+// the plugin is killed, since its stream can no longer be trusted, and
+// Invoke returns ctx's error.
+func (c *process) Invoke(ctx context.Context, in *irv1.Invoke) (*irv1.InvokeResult, error) {
+	type answer struct {
+		res *irv1.InvokeResult
+		err error
+	}
+	done := make(chan answer, 1)
+	go func() {
+		res, err := c.exchange(in)
+		done <- answer{res, err}
+	}()
+	select {
+	case a := <-done:
+		return a.res, a.err
+	case <-ctx.Done():
+		c.cmd.Process.Kill()
+		<-done
+		return nil, fmt.Errorf("plugin %s: %w", c.hs.GetPlugin().GetName(), ctx.Err())
+	}
+}
+
+// exchange writes one invocation and reads its answer.
+func (c *process) exchange(in *irv1.Invoke) (*irv1.InvokeResult, error) {
 	if err := WriteMessage(c.w, &irv1.CoreMessage{Kind: &irv1.CoreMessage_Invoke{Invoke: in}}); err != nil {
 		return nil, err
 	}

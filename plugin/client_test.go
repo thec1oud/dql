@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -154,5 +155,25 @@ func TestProcessCloseReportsWaitFailure(t *testing.T) {
 	c := &process{cmd: exec.Command("true"), w: &failAfter{n: 1}, hs: handshake(emitter, "1.0.0", 1)}
 	if err := c.Close(); err == nil || !strings.Contains(err.Error(), "not started") {
 		t.Fatal(err)
+	}
+}
+
+func TestProcessInvokeContext(t *testing.T) {
+	// A plugin that never answers is killed when the context ends.
+	cmd := exec.Command("sleep", "60")
+	stdin, _ := cmd.StdinPipe()
+	stdout, _ := cmd.StdoutPipe()
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	c := &process{cmd: cmd, w: stdin, r: stdout, hs: handshake(emitter, "1.0.0", 1)}
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	if _, err := c.Invoke(ctx, &irv1.Invoke{Bundle: testBundle()}); !errors.Is(err, context.DeadlineExceeded) ||
+		!strings.Contains(err.Error(), "plugin go") {
+		t.Fatalf("Invoke: %v", err)
+	}
+	if err := c.stop(nil); err == nil || !strings.Contains(err.Error(), "killed") {
+		t.Errorf("the plugin should have been killed: %v", err)
 	}
 }
