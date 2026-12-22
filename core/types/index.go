@@ -20,11 +20,13 @@ func keyOf(q *irv1.QualifiedName) key {
 }
 
 // Index finds the enums, domains and composite types of a bundle by
-// qualified name.
+// qualified name, and the type plugins' declarations by native type.
 type Index struct {
 	enums      map[key]*irv1.Enum
 	domains    map[key]*irv1.Domain
 	composites map[key]*irv1.Composite
+	// semantics holds the type plugins' declarations by native type (§8.3).
+	semantics map[key]*irv1.TypeSemantics
 }
 
 // NewIndex indexes the named types of every catalog in b.
@@ -33,6 +35,10 @@ func NewIndex(b *irv1.Bundle) *Index {
 		enums:      map[key]*irv1.Enum{},
 		domains:    map[key]*irv1.Domain{},
 		composites: map[key]*irv1.Composite{},
+		semantics:  map[key]*irv1.TypeSemantics{},
+	}
+	for _, s := range b.GetTypeSemantics() {
+		ix.semantics[keyOf(s.GetNative())] = s
 	}
 	for _, c := range b.GetCatalogs() {
 		cat := c.GetName().GetStored()
