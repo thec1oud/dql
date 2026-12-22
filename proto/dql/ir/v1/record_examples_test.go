@@ -239,6 +239,15 @@ func TestDesignRecordExamples(t *testing.T) {
 		  "opaque": {},
 		  "native": { "name": { "namespace": "public", "object": "citext" }, "raw": "citext" }
 		}`},
+		{"§8.3 citext declaration", &irv1.TypeSemantics{}, `{
+		  "native": { "namespace": "public", "object": "citext" },
+		  "behavesAs": { "text": {} },
+		  "comparable": true,
+		  "orderable": true,
+		  "collation": { "caseSensitive": "TRISTATE_FALSE", "accentSensitive": "TRISTATE_TRUE",
+		                 "padSpace": "TRISTATE_FALSE", "deterministic": "TRISTATE_TRUE" },
+		  "operators": ["eq", "ne", "lt", "le", "gt", "ge", "like", "in"]
+		}`},
 		{"§8.6 array", &irv1.Type{}, `{
 		  "array": { "element": { "text": {} }, "elementNullable": true, "dimensions": 1 },
 		  "native": { "name": { "namespace": "pg_catalog", "object": "_text" }, "raw": "text[]" }

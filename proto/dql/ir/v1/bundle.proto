@@ -32,6 +32,10 @@ message Bundle {
   // The operator catalog: the core's, the type plugins' and the dialect
   // plugin's, sorted by name (§9.1, §9.3).
   repeated Operator operators = 9;
+  // The type plugins' declarations, sorted by native namespace, then object
+  // (§8.3). Set by the core from the type plugins' results; a bundle that
+  // holds any requires the type-plugins feature.
+  repeated TypeSemantics type_semantics = 10;
 }
 
 // The IR version, semver (§3.3). The parts are explicit-presence fields so a

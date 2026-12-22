@@ -162,6 +162,35 @@ enum ClientFold {
   CLIENT_FOLD_ASCII_LOWER = 2;
 }
 
+// What a type plugin declares for one native type (§8.3): the semantics the
+// core cannot know, given once for every emitter and dialect.
+message TypeSemantics {
+  // The native type, such as ext.citext. It names no catalog, as the keys of
+  // an emitter's types setting do not.
+  QualifiedName native = 1;
+  // The scalar logical type it behaves as, such as text: never opaque,
+  // named, weak, an array or a range.
+  Type behaves_as = 2;
+  bool comparable = 3;
+  // Implies comparable.
+  bool orderable = 4;
+  // The comparison facts of its values, only when it behaves as text, char
+  // or varchar (§8.9). client_fold is never set: certifying a fold is the
+  // dialect plugin's.
+  Collation collation = 5;
+  // The collations, by the name the source records, under which a column
+  // takes these facts, sorted. A column under any other collation keeps the
+  // facts its source recorded.
+  repeated string collations = 6;
+  // The core operators that apply to it, sorted (§9.1). The null tests apply
+  // to a nullable column whether or not they are listed.
+  repeated string operators = 7;
+  // The type plugin that declared it and the version it reported in its
+  // handshake, set by the core.
+  string plugin = 8;
+  string plugin_version = 9;
+}
+
 // A check or exclusion constraint, on a table or a domain (§10).
 message Constraint {
   string name = 1;

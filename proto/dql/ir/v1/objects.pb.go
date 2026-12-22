@@ -1435,6 +1435,131 @@ func (x *Collation) GetClientFold() ClientFold {
 	return ClientFold_CLIENT_FOLD_UNSPECIFIED
 }
 
+// What a type plugin declares for one native type (§8.3): the semantics the
+// core cannot know, given once for every emitter and dialect.
+type TypeSemantics struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The native type, such as ext.citext. It names no catalog, as the keys of
+	// an emitter's types setting do not.
+	Native *QualifiedName `protobuf:"bytes,1,opt,name=native,proto3" json:"native,omitempty"`
+	// The scalar logical type it behaves as, such as text: never opaque,
+	// named, weak, an array or a range.
+	BehavesAs  *Type `protobuf:"bytes,2,opt,name=behaves_as,json=behavesAs,proto3" json:"behaves_as,omitempty"`
+	Comparable bool  `protobuf:"varint,3,opt,name=comparable,proto3" json:"comparable,omitempty"`
+	// Implies comparable.
+	Orderable bool `protobuf:"varint,4,opt,name=orderable,proto3" json:"orderable,omitempty"`
+	// The comparison facts of its values, only when it behaves as text, char
+	// or varchar (§8.9). client_fold is never set: certifying a fold is the
+	// dialect plugin's.
+	Collation *Collation `protobuf:"bytes,5,opt,name=collation,proto3" json:"collation,omitempty"`
+	// The collations, by the name the source records, under which a column
+	// takes these facts, sorted. A column under any other collation keeps the
+	// facts its source recorded.
+	Collations []string `protobuf:"bytes,6,rep,name=collations,proto3" json:"collations,omitempty"`
+	// The core operators that apply to it, sorted (§9.1). The null tests apply
+	// to a nullable column whether or not they are listed.
+	Operators []string `protobuf:"bytes,7,rep,name=operators,proto3" json:"operators,omitempty"`
+	// The type plugin that declared it and the version it reported in its
+	// handshake, set by the core.
+	Plugin        string `protobuf:"bytes,8,opt,name=plugin,proto3" json:"plugin,omitempty"`
+	PluginVersion string `protobuf:"bytes,9,opt,name=plugin_version,json=pluginVersion,proto3" json:"plugin_version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TypeSemantics) Reset() {
+	*x = TypeSemantics{}
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TypeSemantics) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TypeSemantics) ProtoMessage() {}
+
+func (x *TypeSemantics) ProtoReflect() protoreflect.Message {
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TypeSemantics.ProtoReflect.Descriptor instead.
+func (*TypeSemantics) Descriptor() ([]byte, []int) {
+	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *TypeSemantics) GetNative() *QualifiedName {
+	if x != nil {
+		return x.Native
+	}
+	return nil
+}
+
+func (x *TypeSemantics) GetBehavesAs() *Type {
+	if x != nil {
+		return x.BehavesAs
+	}
+	return nil
+}
+
+func (x *TypeSemantics) GetComparable() bool {
+	if x != nil {
+		return x.Comparable
+	}
+	return false
+}
+
+func (x *TypeSemantics) GetOrderable() bool {
+	if x != nil {
+		return x.Orderable
+	}
+	return false
+}
+
+func (x *TypeSemantics) GetCollation() *Collation {
+	if x != nil {
+		return x.Collation
+	}
+	return nil
+}
+
+func (x *TypeSemantics) GetCollations() []string {
+	if x != nil {
+		return x.Collations
+	}
+	return nil
+}
+
+func (x *TypeSemantics) GetOperators() []string {
+	if x != nil {
+		return x.Operators
+	}
+	return nil
+}
+
+func (x *TypeSemantics) GetPlugin() string {
+	if x != nil {
+		return x.Plugin
+	}
+	return ""
+}
+
+func (x *TypeSemantics) GetPluginVersion() string {
+	if x != nil {
+		return x.PluginVersion
+	}
+	return ""
+}
+
 // A check or exclusion constraint, on a table or a domain (§10).
 type Constraint struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1456,7 +1581,7 @@ type Constraint struct {
 
 func (x *Constraint) Reset() {
 	*x = Constraint{}
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[6]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1468,7 +1593,7 @@ func (x *Constraint) String() string {
 func (*Constraint) ProtoMessage() {}
 
 func (x *Constraint) ProtoReflect() protoreflect.Message {
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[6]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1481,7 +1606,7 @@ func (x *Constraint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Constraint.ProtoReflect.Descriptor instead.
 func (*Constraint) Descriptor() ([]byte, []int) {
-	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{6}
+	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *Constraint) GetName() string {
@@ -1579,7 +1704,7 @@ type NativeText struct {
 
 func (x *NativeText) Reset() {
 	*x = NativeText{}
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[7]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1591,7 +1716,7 @@ func (x *NativeText) String() string {
 func (*NativeText) ProtoMessage() {}
 
 func (x *NativeText) ProtoReflect() protoreflect.Message {
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[7]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1604,7 +1729,7 @@ func (x *NativeText) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NativeText.ProtoReflect.Descriptor instead.
 func (*NativeText) Descriptor() ([]byte, []int) {
-	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{7}
+	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *NativeText) GetNative() string {
@@ -1632,7 +1757,7 @@ type PortableConstraint struct {
 
 func (x *PortableConstraint) Reset() {
 	*x = PortableConstraint{}
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[8]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1644,7 +1769,7 @@ func (x *PortableConstraint) String() string {
 func (*PortableConstraint) ProtoMessage() {}
 
 func (x *PortableConstraint) ProtoReflect() protoreflect.Message {
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[8]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1657,7 +1782,7 @@ func (x *PortableConstraint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PortableConstraint.ProtoReflect.Descriptor instead.
 func (*PortableConstraint) Descriptor() ([]byte, []int) {
-	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{8}
+	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *PortableConstraint) GetKind() isPortableConstraint_Kind {
@@ -1773,7 +1898,7 @@ type LengthConstraint struct {
 
 func (x *LengthConstraint) Reset() {
 	*x = LengthConstraint{}
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[9]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1785,7 +1910,7 @@ func (x *LengthConstraint) String() string {
 func (*LengthConstraint) ProtoMessage() {}
 
 func (x *LengthConstraint) ProtoReflect() protoreflect.Message {
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[9]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1798,7 +1923,7 @@ func (x *LengthConstraint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LengthConstraint.ProtoReflect.Descriptor instead.
 func (*LengthConstraint) Descriptor() ([]byte, []int) {
-	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{9}
+	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *LengthConstraint) GetMin() uint32 {
@@ -1835,7 +1960,7 @@ type RangeConstraint struct {
 
 func (x *RangeConstraint) Reset() {
 	*x = RangeConstraint{}
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[10]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1847,7 +1972,7 @@ func (x *RangeConstraint) String() string {
 func (*RangeConstraint) ProtoMessage() {}
 
 func (x *RangeConstraint) ProtoReflect() protoreflect.Message {
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[10]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1860,7 +1985,7 @@ func (x *RangeConstraint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RangeConstraint.ProtoReflect.Descriptor instead.
 func (*RangeConstraint) Descriptor() ([]byte, []int) {
-	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{10}
+	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *RangeConstraint) GetMin() *Value {
@@ -1902,7 +2027,7 @@ type DigitsConstraint struct {
 
 func (x *DigitsConstraint) Reset() {
 	*x = DigitsConstraint{}
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[11]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1914,7 +2039,7 @@ func (x *DigitsConstraint) String() string {
 func (*DigitsConstraint) ProtoMessage() {}
 
 func (x *DigitsConstraint) ProtoReflect() protoreflect.Message {
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[11]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1927,7 +2052,7 @@ func (x *DigitsConstraint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DigitsConstraint.ProtoReflect.Descriptor instead.
 func (*DigitsConstraint) Descriptor() ([]byte, []int) {
-	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{11}
+	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *DigitsConstraint) GetPrecision() uint32 {
@@ -1954,7 +2079,7 @@ type MembershipConstraint struct {
 
 func (x *MembershipConstraint) Reset() {
 	*x = MembershipConstraint{}
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[12]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1966,7 +2091,7 @@ func (x *MembershipConstraint) String() string {
 func (*MembershipConstraint) ProtoMessage() {}
 
 func (x *MembershipConstraint) ProtoReflect() protoreflect.Message {
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[12]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1979,7 +2104,7 @@ func (x *MembershipConstraint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MembershipConstraint.ProtoReflect.Descriptor instead.
 func (*MembershipConstraint) Descriptor() ([]byte, []int) {
-	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{12}
+	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *MembershipConstraint) GetValues() []*Value {
@@ -1998,7 +2123,7 @@ type NotEmptyConstraint struct {
 
 func (x *NotEmptyConstraint) Reset() {
 	*x = NotEmptyConstraint{}
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[13]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2010,7 +2135,7 @@ func (x *NotEmptyConstraint) String() string {
 func (*NotEmptyConstraint) ProtoMessage() {}
 
 func (x *NotEmptyConstraint) ProtoReflect() protoreflect.Message {
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[13]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2023,7 +2148,7 @@ func (x *NotEmptyConstraint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NotEmptyConstraint.ProtoReflect.Descriptor instead.
 func (*NotEmptyConstraint) Descriptor() ([]byte, []int) {
-	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{13}
+	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{14}
 }
 
 // An unanchored search with a regex in the portable subset of §10.2.
@@ -2036,7 +2161,7 @@ type PatternConstraint struct {
 
 func (x *PatternConstraint) Reset() {
 	*x = PatternConstraint{}
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[14]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2048,7 +2173,7 @@ func (x *PatternConstraint) String() string {
 func (*PatternConstraint) ProtoMessage() {}
 
 func (x *PatternConstraint) ProtoReflect() protoreflect.Message {
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[14]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2061,7 +2186,7 @@ func (x *PatternConstraint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PatternConstraint.ProtoReflect.Descriptor instead.
 func (*PatternConstraint) Descriptor() ([]byte, []int) {
-	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{14}
+	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *PatternConstraint) GetRegex() string {
@@ -2101,7 +2226,7 @@ type Uniqueness struct {
 
 func (x *Uniqueness) Reset() {
 	*x = Uniqueness{}
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[15]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2113,7 +2238,7 @@ func (x *Uniqueness) String() string {
 func (*Uniqueness) ProtoMessage() {}
 
 func (x *Uniqueness) ProtoReflect() protoreflect.Message {
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[15]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2126,7 +2251,7 @@ func (x *Uniqueness) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Uniqueness.ProtoReflect.Descriptor instead.
 func (*Uniqueness) Descriptor() ([]byte, []int) {
-	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{15}
+	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *Uniqueness) GetName() string {
@@ -2210,7 +2335,7 @@ type IndexExpression struct {
 
 func (x *IndexExpression) Reset() {
 	*x = IndexExpression{}
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[16]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2222,7 +2347,7 @@ func (x *IndexExpression) String() string {
 func (*IndexExpression) ProtoMessage() {}
 
 func (x *IndexExpression) ProtoReflect() protoreflect.Message {
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[16]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2235,7 +2360,7 @@ func (x *IndexExpression) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IndexExpression.ProtoReflect.Descriptor instead.
 func (*IndexExpression) Descriptor() ([]byte, []int) {
-	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{16}
+	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *IndexExpression) GetPosition() uint32 {
@@ -2271,7 +2396,7 @@ type ForeignKey struct {
 
 func (x *ForeignKey) Reset() {
 	*x = ForeignKey{}
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[17]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2283,7 +2408,7 @@ func (x *ForeignKey) String() string {
 func (*ForeignKey) ProtoMessage() {}
 
 func (x *ForeignKey) ProtoReflect() protoreflect.Message {
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[17]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2296,7 +2421,7 @@ func (x *ForeignKey) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ForeignKey.ProtoReflect.Descriptor instead.
 func (*ForeignKey) Descriptor() ([]byte, []int) {
-	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{17}
+	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ForeignKey) GetName() *Identifier {
@@ -2373,7 +2498,7 @@ type ColumnSet struct {
 
 func (x *ColumnSet) Reset() {
 	*x = ColumnSet{}
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[18]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2385,7 +2510,7 @@ func (x *ColumnSet) String() string {
 func (*ColumnSet) ProtoMessage() {}
 
 func (x *ColumnSet) ProtoReflect() protoreflect.Message {
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[18]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2398,7 +2523,7 @@ func (x *ColumnSet) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ColumnSet.ProtoReflect.Descriptor instead.
 func (*ColumnSet) Descriptor() ([]byte, []int) {
-	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{18}
+	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ColumnSet) GetTable() *QualifiedName {
@@ -2426,7 +2551,7 @@ type LogicalKey struct {
 
 func (x *LogicalKey) Reset() {
 	*x = LogicalKey{}
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[19]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2438,7 +2563,7 @@ func (x *LogicalKey) String() string {
 func (*LogicalKey) ProtoMessage() {}
 
 func (x *LogicalKey) ProtoReflect() protoreflect.Message {
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[19]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2451,7 +2576,7 @@ func (x *LogicalKey) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogicalKey.ProtoReflect.Descriptor instead.
 func (*LogicalKey) Descriptor() ([]byte, []int) {
-	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{19}
+	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *LogicalKey) GetColumns() []string {
@@ -2495,7 +2620,7 @@ type Relation struct {
 
 func (x *Relation) Reset() {
 	*x = Relation{}
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[20]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2507,7 +2632,7 @@ func (x *Relation) String() string {
 func (*Relation) ProtoMessage() {}
 
 func (x *Relation) ProtoReflect() protoreflect.Message {
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[20]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2520,7 +2645,7 @@ func (x *Relation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Relation.ProtoReflect.Descriptor instead.
 func (*Relation) Descriptor() ([]byte, []int) {
-	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{20}
+	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *Relation) GetName() *Identifier {
@@ -2625,7 +2750,7 @@ type RelationPolicy struct {
 
 func (x *RelationPolicy) Reset() {
 	*x = RelationPolicy{}
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[21]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2637,7 +2762,7 @@ func (x *RelationPolicy) String() string {
 func (*RelationPolicy) ProtoMessage() {}
 
 func (x *RelationPolicy) ProtoReflect() protoreflect.Message {
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[21]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2650,7 +2775,7 @@ func (x *RelationPolicy) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RelationPolicy.ProtoReflect.Descriptor instead.
 func (*RelationPolicy) Descriptor() ([]byte, []int) {
-	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{21}
+	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *RelationPolicy) GetCollection() CollectionPolicy {
@@ -2688,7 +2813,7 @@ type Enum struct {
 
 func (x *Enum) Reset() {
 	*x = Enum{}
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[22]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2700,7 +2825,7 @@ func (x *Enum) String() string {
 func (*Enum) ProtoMessage() {}
 
 func (x *Enum) ProtoReflect() protoreflect.Message {
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[22]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2713,7 +2838,7 @@ func (x *Enum) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Enum.ProtoReflect.Descriptor instead.
 func (*Enum) Descriptor() ([]byte, []int) {
-	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{22}
+	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *Enum) GetName() *Identifier {
@@ -2791,7 +2916,7 @@ type Domain struct {
 
 func (x *Domain) Reset() {
 	*x = Domain{}
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[23]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2803,7 +2928,7 @@ func (x *Domain) String() string {
 func (*Domain) ProtoMessage() {}
 
 func (x *Domain) ProtoReflect() protoreflect.Message {
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[23]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2816,7 +2941,7 @@ func (x *Domain) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Domain.ProtoReflect.Descriptor instead.
 func (*Domain) Descriptor() ([]byte, []int) {
-	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{23}
+	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *Domain) GetName() *Identifier {
@@ -2897,7 +3022,7 @@ type Composite struct {
 
 func (x *Composite) Reset() {
 	*x = Composite{}
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[24]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2909,7 +3034,7 @@ func (x *Composite) String() string {
 func (*Composite) ProtoMessage() {}
 
 func (x *Composite) ProtoReflect() protoreflect.Message {
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[24]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2922,7 +3047,7 @@ func (x *Composite) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Composite.ProtoReflect.Descriptor instead.
 func (*Composite) Descriptor() ([]byte, []int) {
-	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{24}
+	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *Composite) GetName() *Identifier {
@@ -2981,7 +3106,7 @@ type Sequence struct {
 
 func (x *Sequence) Reset() {
 	*x = Sequence{}
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[25]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2993,7 +3118,7 @@ func (x *Sequence) String() string {
 func (*Sequence) ProtoMessage() {}
 
 func (x *Sequence) ProtoReflect() protoreflect.Message {
-	mi := &file_dql_ir_v1_objects_proto_msgTypes[25]
+	mi := &file_dql_ir_v1_objects_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3006,7 +3131,7 @@ func (x *Sequence) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Sequence.ProtoReflect.Descriptor instead.
 func (*Sequence) Descriptor() ([]byte, []int) {
-	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{25}
+	return file_dql_ir_v1_objects_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *Sequence) GetName() *Identifier {
@@ -3149,7 +3274,22 @@ const file_dql_ir_v1_objects_proto_rawDesc = "" +
 	"\tpad_space\x18\x04 \x01(\x0e2\x13.dql.ir.v1.TristateR\bpadSpace\x129\n" +
 	"\rdeterministic\x18\x05 \x01(\x0e2\x13.dql.ir.v1.TristateR\rdeterministic\x126\n" +
 	"\vclient_fold\x18\x06 \x01(\x0e2\x15.dql.ir.v1.ClientFoldR\n" +
-	"clientFold\"\xf9\x02\n" +
+	"clientFold\"\xe0\x02\n" +
+	"\rTypeSemantics\x120\n" +
+	"\x06native\x18\x01 \x01(\v2\x18.dql.ir.v1.QualifiedNameR\x06native\x12.\n" +
+	"\n" +
+	"behaves_as\x18\x02 \x01(\v2\x0f.dql.ir.v1.TypeR\tbehavesAs\x12\x1e\n" +
+	"\n" +
+	"comparable\x18\x03 \x01(\bR\n" +
+	"comparable\x12\x1c\n" +
+	"\torderable\x18\x04 \x01(\bR\torderable\x122\n" +
+	"\tcollation\x18\x05 \x01(\v2\x14.dql.ir.v1.CollationR\tcollation\x12\x1e\n" +
+	"\n" +
+	"collations\x18\x06 \x03(\tR\n" +
+	"collations\x12\x1c\n" +
+	"\toperators\x18\a \x03(\tR\toperators\x12\x16\n" +
+	"\x06plugin\x18\b \x01(\tR\x06plugin\x12%\n" +
+	"\x0eplugin_version\x18\t \x01(\tR\rpluginVersion\"\xf9\x02\n" +
 	"\n" +
 	"Constraint\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12-\n" +
@@ -3407,7 +3547,7 @@ func file_dql_ir_v1_objects_proto_rawDescGZIP() []byte {
 }
 
 var file_dql_ir_v1_objects_proto_enumTypes = make([]protoimpl.EnumInfo, 16)
-var file_dql_ir_v1_objects_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
+var file_dql_ir_v1_objects_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_dql_ir_v1_objects_proto_goTypes = []any{
 	(TableKind)(0),               // 0: dql.ir.v1.TableKind
 	(Fidelity)(0),                // 1: dql.ir.v1.Fidelity
@@ -3431,139 +3571,143 @@ var file_dql_ir_v1_objects_proto_goTypes = []any{
 	(*Default)(nil),              // 19: dql.ir.v1.Default
 	(*Generation)(nil),           // 20: dql.ir.v1.Generation
 	(*Collation)(nil),            // 21: dql.ir.v1.Collation
-	(*Constraint)(nil),           // 22: dql.ir.v1.Constraint
-	(*NativeText)(nil),           // 23: dql.ir.v1.NativeText
-	(*PortableConstraint)(nil),   // 24: dql.ir.v1.PortableConstraint
-	(*LengthConstraint)(nil),     // 25: dql.ir.v1.LengthConstraint
-	(*RangeConstraint)(nil),      // 26: dql.ir.v1.RangeConstraint
-	(*DigitsConstraint)(nil),     // 27: dql.ir.v1.DigitsConstraint
-	(*MembershipConstraint)(nil), // 28: dql.ir.v1.MembershipConstraint
-	(*NotEmptyConstraint)(nil),   // 29: dql.ir.v1.NotEmptyConstraint
-	(*PatternConstraint)(nil),    // 30: dql.ir.v1.PatternConstraint
-	(*Uniqueness)(nil),           // 31: dql.ir.v1.Uniqueness
-	(*IndexExpression)(nil),      // 32: dql.ir.v1.IndexExpression
-	(*ForeignKey)(nil),           // 33: dql.ir.v1.ForeignKey
-	(*ColumnSet)(nil),            // 34: dql.ir.v1.ColumnSet
-	(*LogicalKey)(nil),           // 35: dql.ir.v1.LogicalKey
-	(*Relation)(nil),             // 36: dql.ir.v1.Relation
-	(*RelationPolicy)(nil),       // 37: dql.ir.v1.RelationPolicy
-	(*Enum)(nil),                 // 38: dql.ir.v1.Enum
-	(*Domain)(nil),               // 39: dql.ir.v1.Domain
-	(*Composite)(nil),            // 40: dql.ir.v1.Composite
-	(*Sequence)(nil),             // 41: dql.ir.v1.Sequence
-	(*Identifier)(nil),           // 42: dql.ir.v1.Identifier
-	(*QualifiedName)(nil),        // 43: dql.ir.v1.QualifiedName
-	(*Annotation)(nil),           // 44: dql.ir.v1.Annotation
-	(*anypb.Any)(nil),            // 45: google.protobuf.Any
-	(*Type)(nil),                 // 46: dql.ir.v1.Type
-	(*Value)(nil),                // 47: dql.ir.v1.Value
-	(LengthUnit)(0),              // 48: dql.ir.v1.LengthUnit
-	(OriginKind)(0),              // 49: dql.ir.v1.OriginKind
+	(*TypeSemantics)(nil),        // 22: dql.ir.v1.TypeSemantics
+	(*Constraint)(nil),           // 23: dql.ir.v1.Constraint
+	(*NativeText)(nil),           // 24: dql.ir.v1.NativeText
+	(*PortableConstraint)(nil),   // 25: dql.ir.v1.PortableConstraint
+	(*LengthConstraint)(nil),     // 26: dql.ir.v1.LengthConstraint
+	(*RangeConstraint)(nil),      // 27: dql.ir.v1.RangeConstraint
+	(*DigitsConstraint)(nil),     // 28: dql.ir.v1.DigitsConstraint
+	(*MembershipConstraint)(nil), // 29: dql.ir.v1.MembershipConstraint
+	(*NotEmptyConstraint)(nil),   // 30: dql.ir.v1.NotEmptyConstraint
+	(*PatternConstraint)(nil),    // 31: dql.ir.v1.PatternConstraint
+	(*Uniqueness)(nil),           // 32: dql.ir.v1.Uniqueness
+	(*IndexExpression)(nil),      // 33: dql.ir.v1.IndexExpression
+	(*ForeignKey)(nil),           // 34: dql.ir.v1.ForeignKey
+	(*ColumnSet)(nil),            // 35: dql.ir.v1.ColumnSet
+	(*LogicalKey)(nil),           // 36: dql.ir.v1.LogicalKey
+	(*Relation)(nil),             // 37: dql.ir.v1.Relation
+	(*RelationPolicy)(nil),       // 38: dql.ir.v1.RelationPolicy
+	(*Enum)(nil),                 // 39: dql.ir.v1.Enum
+	(*Domain)(nil),               // 40: dql.ir.v1.Domain
+	(*Composite)(nil),            // 41: dql.ir.v1.Composite
+	(*Sequence)(nil),             // 42: dql.ir.v1.Sequence
+	(*Identifier)(nil),           // 43: dql.ir.v1.Identifier
+	(*QualifiedName)(nil),        // 44: dql.ir.v1.QualifiedName
+	(*Annotation)(nil),           // 45: dql.ir.v1.Annotation
+	(*anypb.Any)(nil),            // 46: google.protobuf.Any
+	(*Type)(nil),                 // 47: dql.ir.v1.Type
+	(*Value)(nil),                // 48: dql.ir.v1.Value
+	(LengthUnit)(0),              // 49: dql.ir.v1.LengthUnit
+	(OriginKind)(0),              // 50: dql.ir.v1.OriginKind
 }
 var file_dql_ir_v1_objects_proto_depIdxs = []int32{
-	42, // 0: dql.ir.v1.Table.name:type_name -> dql.ir.v1.Identifier
-	42, // 1: dql.ir.v1.Table.host_name:type_name -> dql.ir.v1.Identifier
-	0,  // 2: dql.ir.v1.Table.kind:type_name -> dql.ir.v1.TableKind
-	17, // 3: dql.ir.v1.Table.columns:type_name -> dql.ir.v1.Column
-	22, // 4: dql.ir.v1.Table.constraints:type_name -> dql.ir.v1.Constraint
-	31, // 5: dql.ir.v1.Table.uniqueness:type_name -> dql.ir.v1.Uniqueness
-	33, // 6: dql.ir.v1.Table.foreign_keys:type_name -> dql.ir.v1.ForeignKey
-	36, // 7: dql.ir.v1.Table.relations:type_name -> dql.ir.v1.Relation
-	35, // 8: dql.ir.v1.Table.logical_key:type_name -> dql.ir.v1.LogicalKey
-	43, // 9: dql.ir.v1.Table.depends_on:type_name -> dql.ir.v1.QualifiedName
-	44, // 10: dql.ir.v1.Table.annotations:type_name -> dql.ir.v1.Annotation
-	45, // 11: dql.ir.v1.Table.extensions:type_name -> google.protobuf.Any
-	42, // 12: dql.ir.v1.Column.name:type_name -> dql.ir.v1.Identifier
-	42, // 13: dql.ir.v1.Column.host_name:type_name -> dql.ir.v1.Identifier
-	46, // 14: dql.ir.v1.Column.type:type_name -> dql.ir.v1.Type
-	2,  // 15: dql.ir.v1.Column.nullability_source:type_name -> dql.ir.v1.NullabilitySource
-	19, // 16: dql.ir.v1.Column.default:type_name -> dql.ir.v1.Default
-	20, // 17: dql.ir.v1.Column.generation:type_name -> dql.ir.v1.Generation
-	21, // 18: dql.ir.v1.Column.collation:type_name -> dql.ir.v1.Collation
-	44, // 19: dql.ir.v1.Column.annotations:type_name -> dql.ir.v1.Annotation
-	45, // 20: dql.ir.v1.Column.extensions:type_name -> google.protobuf.Any
-	18, // 21: dql.ir.v1.Column.operators:type_name -> dql.ir.v1.ColumnOperator
-	1,  // 22: dql.ir.v1.ColumnOperator.fidelity:type_name -> dql.ir.v1.Fidelity
-	3,  // 23: dql.ir.v1.Default.class:type_name -> dql.ir.v1.DefaultClass
-	43, // 24: dql.ir.v1.Default.sequence:type_name -> dql.ir.v1.QualifiedName
-	47, // 25: dql.ir.v1.Default.value:type_name -> dql.ir.v1.Value
-	4,  // 26: dql.ir.v1.Generation.kind:type_name -> dql.ir.v1.GenerationKind
-	5,  // 27: dql.ir.v1.Collation.case_sensitive:type_name -> dql.ir.v1.Tristate
-	5,  // 28: dql.ir.v1.Collation.accent_sensitive:type_name -> dql.ir.v1.Tristate
-	5,  // 29: dql.ir.v1.Collation.pad_space:type_name -> dql.ir.v1.Tristate
-	5,  // 30: dql.ir.v1.Collation.deterministic:type_name -> dql.ir.v1.Tristate
-	6,  // 31: dql.ir.v1.Collation.client_fold:type_name -> dql.ir.v1.ClientFold
-	7,  // 32: dql.ir.v1.Constraint.kind:type_name -> dql.ir.v1.ConstraintKind
-	24, // 33: dql.ir.v1.Constraint.portable:type_name -> dql.ir.v1.PortableConstraint
-	23, // 34: dql.ir.v1.Constraint.opaque:type_name -> dql.ir.v1.NativeText
-	44, // 35: dql.ir.v1.Constraint.annotations:type_name -> dql.ir.v1.Annotation
-	45, // 36: dql.ir.v1.Constraint.extensions:type_name -> google.protobuf.Any
-	25, // 37: dql.ir.v1.PortableConstraint.length:type_name -> dql.ir.v1.LengthConstraint
-	26, // 38: dql.ir.v1.PortableConstraint.range:type_name -> dql.ir.v1.RangeConstraint
-	27, // 39: dql.ir.v1.PortableConstraint.digits:type_name -> dql.ir.v1.DigitsConstraint
-	28, // 40: dql.ir.v1.PortableConstraint.membership:type_name -> dql.ir.v1.MembershipConstraint
-	29, // 41: dql.ir.v1.PortableConstraint.not_empty:type_name -> dql.ir.v1.NotEmptyConstraint
-	30, // 42: dql.ir.v1.PortableConstraint.pattern:type_name -> dql.ir.v1.PatternConstraint
-	48, // 43: dql.ir.v1.LengthConstraint.unit:type_name -> dql.ir.v1.LengthUnit
-	47, // 44: dql.ir.v1.RangeConstraint.min:type_name -> dql.ir.v1.Value
-	47, // 45: dql.ir.v1.RangeConstraint.max:type_name -> dql.ir.v1.Value
-	47, // 46: dql.ir.v1.MembershipConstraint.values:type_name -> dql.ir.v1.Value
-	8,  // 47: dql.ir.v1.Uniqueness.kind:type_name -> dql.ir.v1.UniquenessKind
-	32, // 48: dql.ir.v1.Uniqueness.expressions:type_name -> dql.ir.v1.IndexExpression
-	23, // 49: dql.ir.v1.Uniqueness.predicate:type_name -> dql.ir.v1.NativeText
-	45, // 50: dql.ir.v1.Uniqueness.extensions:type_name -> google.protobuf.Any
-	42, // 51: dql.ir.v1.ForeignKey.name:type_name -> dql.ir.v1.Identifier
-	34, // 52: dql.ir.v1.ForeignKey.references:type_name -> dql.ir.v1.ColumnSet
-	9,  // 53: dql.ir.v1.ForeignKey.match:type_name -> dql.ir.v1.ForeignKeyMatch
-	10, // 54: dql.ir.v1.ForeignKey.on_update:type_name -> dql.ir.v1.ForeignKeyAction
-	10, // 55: dql.ir.v1.ForeignKey.on_delete:type_name -> dql.ir.v1.ForeignKeyAction
-	44, // 56: dql.ir.v1.ForeignKey.annotations:type_name -> dql.ir.v1.Annotation
-	45, // 57: dql.ir.v1.ForeignKey.extensions:type_name -> google.protobuf.Any
-	43, // 58: dql.ir.v1.ColumnSet.table:type_name -> dql.ir.v1.QualifiedName
-	49, // 59: dql.ir.v1.LogicalKey.origin:type_name -> dql.ir.v1.OriginKind
-	42, // 60: dql.ir.v1.Relation.name:type_name -> dql.ir.v1.Identifier
-	43, // 61: dql.ir.v1.Relation.owner:type_name -> dql.ir.v1.QualifiedName
-	11, // 62: dql.ir.v1.Relation.kind:type_name -> dql.ir.v1.RelationKind
-	12, // 63: dql.ir.v1.Relation.origin:type_name -> dql.ir.v1.RelationOrigin
-	43, // 64: dql.ir.v1.Relation.via:type_name -> dql.ir.v1.QualifiedName
-	34, // 65: dql.ir.v1.Relation.from:type_name -> dql.ir.v1.ColumnSet
-	34, // 66: dql.ir.v1.Relation.to:type_name -> dql.ir.v1.ColumnSet
-	37, // 67: dql.ir.v1.Relation.policy:type_name -> dql.ir.v1.RelationPolicy
-	43, // 68: dql.ir.v1.Relation.through:type_name -> dql.ir.v1.QualifiedName
-	44, // 69: dql.ir.v1.Relation.annotations:type_name -> dql.ir.v1.Annotation
-	13, // 70: dql.ir.v1.RelationPolicy.collection:type_name -> dql.ir.v1.CollectionPolicy
-	14, // 71: dql.ir.v1.RelationPolicy.removal:type_name -> dql.ir.v1.Removal
-	42, // 72: dql.ir.v1.Enum.name:type_name -> dql.ir.v1.Identifier
-	42, // 73: dql.ir.v1.Enum.host_name:type_name -> dql.ir.v1.Identifier
-	15, // 74: dql.ir.v1.Enum.origin:type_name -> dql.ir.v1.EnumOrigin
-	43, // 75: dql.ir.v1.Enum.derived_from:type_name -> dql.ir.v1.QualifiedName
-	44, // 76: dql.ir.v1.Enum.annotations:type_name -> dql.ir.v1.Annotation
-	45, // 77: dql.ir.v1.Enum.extensions:type_name -> google.protobuf.Any
-	42, // 78: dql.ir.v1.Enum.label_names:type_name -> dql.ir.v1.Identifier
-	42, // 79: dql.ir.v1.Domain.name:type_name -> dql.ir.v1.Identifier
-	42, // 80: dql.ir.v1.Domain.host_name:type_name -> dql.ir.v1.Identifier
-	46, // 81: dql.ir.v1.Domain.base:type_name -> dql.ir.v1.Type
-	19, // 82: dql.ir.v1.Domain.default:type_name -> dql.ir.v1.Default
-	21, // 83: dql.ir.v1.Domain.collation:type_name -> dql.ir.v1.Collation
-	22, // 84: dql.ir.v1.Domain.constraints:type_name -> dql.ir.v1.Constraint
-	44, // 85: dql.ir.v1.Domain.annotations:type_name -> dql.ir.v1.Annotation
-	45, // 86: dql.ir.v1.Domain.extensions:type_name -> google.protobuf.Any
-	42, // 87: dql.ir.v1.Composite.name:type_name -> dql.ir.v1.Identifier
-	42, // 88: dql.ir.v1.Composite.host_name:type_name -> dql.ir.v1.Identifier
-	17, // 89: dql.ir.v1.Composite.attributes:type_name -> dql.ir.v1.Column
-	44, // 90: dql.ir.v1.Composite.annotations:type_name -> dql.ir.v1.Annotation
-	45, // 91: dql.ir.v1.Composite.extensions:type_name -> google.protobuf.Any
-	42, // 92: dql.ir.v1.Sequence.name:type_name -> dql.ir.v1.Identifier
-	42, // 93: dql.ir.v1.Sequence.host_name:type_name -> dql.ir.v1.Identifier
-	46, // 94: dql.ir.v1.Sequence.type:type_name -> dql.ir.v1.Type
-	43, // 95: dql.ir.v1.Sequence.owned_by:type_name -> dql.ir.v1.QualifiedName
-	44, // 96: dql.ir.v1.Sequence.annotations:type_name -> dql.ir.v1.Annotation
-	45, // 97: dql.ir.v1.Sequence.extensions:type_name -> google.protobuf.Any
-	98, // [98:98] is the sub-list for method output_type
-	98, // [98:98] is the sub-list for method input_type
-	98, // [98:98] is the sub-list for extension type_name
-	98, // [98:98] is the sub-list for extension extendee
-	0,  // [0:98] is the sub-list for field type_name
+	43,  // 0: dql.ir.v1.Table.name:type_name -> dql.ir.v1.Identifier
+	43,  // 1: dql.ir.v1.Table.host_name:type_name -> dql.ir.v1.Identifier
+	0,   // 2: dql.ir.v1.Table.kind:type_name -> dql.ir.v1.TableKind
+	17,  // 3: dql.ir.v1.Table.columns:type_name -> dql.ir.v1.Column
+	23,  // 4: dql.ir.v1.Table.constraints:type_name -> dql.ir.v1.Constraint
+	32,  // 5: dql.ir.v1.Table.uniqueness:type_name -> dql.ir.v1.Uniqueness
+	34,  // 6: dql.ir.v1.Table.foreign_keys:type_name -> dql.ir.v1.ForeignKey
+	37,  // 7: dql.ir.v1.Table.relations:type_name -> dql.ir.v1.Relation
+	36,  // 8: dql.ir.v1.Table.logical_key:type_name -> dql.ir.v1.LogicalKey
+	44,  // 9: dql.ir.v1.Table.depends_on:type_name -> dql.ir.v1.QualifiedName
+	45,  // 10: dql.ir.v1.Table.annotations:type_name -> dql.ir.v1.Annotation
+	46,  // 11: dql.ir.v1.Table.extensions:type_name -> google.protobuf.Any
+	43,  // 12: dql.ir.v1.Column.name:type_name -> dql.ir.v1.Identifier
+	43,  // 13: dql.ir.v1.Column.host_name:type_name -> dql.ir.v1.Identifier
+	47,  // 14: dql.ir.v1.Column.type:type_name -> dql.ir.v1.Type
+	2,   // 15: dql.ir.v1.Column.nullability_source:type_name -> dql.ir.v1.NullabilitySource
+	19,  // 16: dql.ir.v1.Column.default:type_name -> dql.ir.v1.Default
+	20,  // 17: dql.ir.v1.Column.generation:type_name -> dql.ir.v1.Generation
+	21,  // 18: dql.ir.v1.Column.collation:type_name -> dql.ir.v1.Collation
+	45,  // 19: dql.ir.v1.Column.annotations:type_name -> dql.ir.v1.Annotation
+	46,  // 20: dql.ir.v1.Column.extensions:type_name -> google.protobuf.Any
+	18,  // 21: dql.ir.v1.Column.operators:type_name -> dql.ir.v1.ColumnOperator
+	1,   // 22: dql.ir.v1.ColumnOperator.fidelity:type_name -> dql.ir.v1.Fidelity
+	3,   // 23: dql.ir.v1.Default.class:type_name -> dql.ir.v1.DefaultClass
+	44,  // 24: dql.ir.v1.Default.sequence:type_name -> dql.ir.v1.QualifiedName
+	48,  // 25: dql.ir.v1.Default.value:type_name -> dql.ir.v1.Value
+	4,   // 26: dql.ir.v1.Generation.kind:type_name -> dql.ir.v1.GenerationKind
+	5,   // 27: dql.ir.v1.Collation.case_sensitive:type_name -> dql.ir.v1.Tristate
+	5,   // 28: dql.ir.v1.Collation.accent_sensitive:type_name -> dql.ir.v1.Tristate
+	5,   // 29: dql.ir.v1.Collation.pad_space:type_name -> dql.ir.v1.Tristate
+	5,   // 30: dql.ir.v1.Collation.deterministic:type_name -> dql.ir.v1.Tristate
+	6,   // 31: dql.ir.v1.Collation.client_fold:type_name -> dql.ir.v1.ClientFold
+	44,  // 32: dql.ir.v1.TypeSemantics.native:type_name -> dql.ir.v1.QualifiedName
+	47,  // 33: dql.ir.v1.TypeSemantics.behaves_as:type_name -> dql.ir.v1.Type
+	21,  // 34: dql.ir.v1.TypeSemantics.collation:type_name -> dql.ir.v1.Collation
+	7,   // 35: dql.ir.v1.Constraint.kind:type_name -> dql.ir.v1.ConstraintKind
+	25,  // 36: dql.ir.v1.Constraint.portable:type_name -> dql.ir.v1.PortableConstraint
+	24,  // 37: dql.ir.v1.Constraint.opaque:type_name -> dql.ir.v1.NativeText
+	45,  // 38: dql.ir.v1.Constraint.annotations:type_name -> dql.ir.v1.Annotation
+	46,  // 39: dql.ir.v1.Constraint.extensions:type_name -> google.protobuf.Any
+	26,  // 40: dql.ir.v1.PortableConstraint.length:type_name -> dql.ir.v1.LengthConstraint
+	27,  // 41: dql.ir.v1.PortableConstraint.range:type_name -> dql.ir.v1.RangeConstraint
+	28,  // 42: dql.ir.v1.PortableConstraint.digits:type_name -> dql.ir.v1.DigitsConstraint
+	29,  // 43: dql.ir.v1.PortableConstraint.membership:type_name -> dql.ir.v1.MembershipConstraint
+	30,  // 44: dql.ir.v1.PortableConstraint.not_empty:type_name -> dql.ir.v1.NotEmptyConstraint
+	31,  // 45: dql.ir.v1.PortableConstraint.pattern:type_name -> dql.ir.v1.PatternConstraint
+	49,  // 46: dql.ir.v1.LengthConstraint.unit:type_name -> dql.ir.v1.LengthUnit
+	48,  // 47: dql.ir.v1.RangeConstraint.min:type_name -> dql.ir.v1.Value
+	48,  // 48: dql.ir.v1.RangeConstraint.max:type_name -> dql.ir.v1.Value
+	48,  // 49: dql.ir.v1.MembershipConstraint.values:type_name -> dql.ir.v1.Value
+	8,   // 50: dql.ir.v1.Uniqueness.kind:type_name -> dql.ir.v1.UniquenessKind
+	33,  // 51: dql.ir.v1.Uniqueness.expressions:type_name -> dql.ir.v1.IndexExpression
+	24,  // 52: dql.ir.v1.Uniqueness.predicate:type_name -> dql.ir.v1.NativeText
+	46,  // 53: dql.ir.v1.Uniqueness.extensions:type_name -> google.protobuf.Any
+	43,  // 54: dql.ir.v1.ForeignKey.name:type_name -> dql.ir.v1.Identifier
+	35,  // 55: dql.ir.v1.ForeignKey.references:type_name -> dql.ir.v1.ColumnSet
+	9,   // 56: dql.ir.v1.ForeignKey.match:type_name -> dql.ir.v1.ForeignKeyMatch
+	10,  // 57: dql.ir.v1.ForeignKey.on_update:type_name -> dql.ir.v1.ForeignKeyAction
+	10,  // 58: dql.ir.v1.ForeignKey.on_delete:type_name -> dql.ir.v1.ForeignKeyAction
+	45,  // 59: dql.ir.v1.ForeignKey.annotations:type_name -> dql.ir.v1.Annotation
+	46,  // 60: dql.ir.v1.ForeignKey.extensions:type_name -> google.protobuf.Any
+	44,  // 61: dql.ir.v1.ColumnSet.table:type_name -> dql.ir.v1.QualifiedName
+	50,  // 62: dql.ir.v1.LogicalKey.origin:type_name -> dql.ir.v1.OriginKind
+	43,  // 63: dql.ir.v1.Relation.name:type_name -> dql.ir.v1.Identifier
+	44,  // 64: dql.ir.v1.Relation.owner:type_name -> dql.ir.v1.QualifiedName
+	11,  // 65: dql.ir.v1.Relation.kind:type_name -> dql.ir.v1.RelationKind
+	12,  // 66: dql.ir.v1.Relation.origin:type_name -> dql.ir.v1.RelationOrigin
+	44,  // 67: dql.ir.v1.Relation.via:type_name -> dql.ir.v1.QualifiedName
+	35,  // 68: dql.ir.v1.Relation.from:type_name -> dql.ir.v1.ColumnSet
+	35,  // 69: dql.ir.v1.Relation.to:type_name -> dql.ir.v1.ColumnSet
+	38,  // 70: dql.ir.v1.Relation.policy:type_name -> dql.ir.v1.RelationPolicy
+	44,  // 71: dql.ir.v1.Relation.through:type_name -> dql.ir.v1.QualifiedName
+	45,  // 72: dql.ir.v1.Relation.annotations:type_name -> dql.ir.v1.Annotation
+	13,  // 73: dql.ir.v1.RelationPolicy.collection:type_name -> dql.ir.v1.CollectionPolicy
+	14,  // 74: dql.ir.v1.RelationPolicy.removal:type_name -> dql.ir.v1.Removal
+	43,  // 75: dql.ir.v1.Enum.name:type_name -> dql.ir.v1.Identifier
+	43,  // 76: dql.ir.v1.Enum.host_name:type_name -> dql.ir.v1.Identifier
+	15,  // 77: dql.ir.v1.Enum.origin:type_name -> dql.ir.v1.EnumOrigin
+	44,  // 78: dql.ir.v1.Enum.derived_from:type_name -> dql.ir.v1.QualifiedName
+	45,  // 79: dql.ir.v1.Enum.annotations:type_name -> dql.ir.v1.Annotation
+	46,  // 80: dql.ir.v1.Enum.extensions:type_name -> google.protobuf.Any
+	43,  // 81: dql.ir.v1.Enum.label_names:type_name -> dql.ir.v1.Identifier
+	43,  // 82: dql.ir.v1.Domain.name:type_name -> dql.ir.v1.Identifier
+	43,  // 83: dql.ir.v1.Domain.host_name:type_name -> dql.ir.v1.Identifier
+	47,  // 84: dql.ir.v1.Domain.base:type_name -> dql.ir.v1.Type
+	19,  // 85: dql.ir.v1.Domain.default:type_name -> dql.ir.v1.Default
+	21,  // 86: dql.ir.v1.Domain.collation:type_name -> dql.ir.v1.Collation
+	23,  // 87: dql.ir.v1.Domain.constraints:type_name -> dql.ir.v1.Constraint
+	45,  // 88: dql.ir.v1.Domain.annotations:type_name -> dql.ir.v1.Annotation
+	46,  // 89: dql.ir.v1.Domain.extensions:type_name -> google.protobuf.Any
+	43,  // 90: dql.ir.v1.Composite.name:type_name -> dql.ir.v1.Identifier
+	43,  // 91: dql.ir.v1.Composite.host_name:type_name -> dql.ir.v1.Identifier
+	17,  // 92: dql.ir.v1.Composite.attributes:type_name -> dql.ir.v1.Column
+	45,  // 93: dql.ir.v1.Composite.annotations:type_name -> dql.ir.v1.Annotation
+	46,  // 94: dql.ir.v1.Composite.extensions:type_name -> google.protobuf.Any
+	43,  // 95: dql.ir.v1.Sequence.name:type_name -> dql.ir.v1.Identifier
+	43,  // 96: dql.ir.v1.Sequence.host_name:type_name -> dql.ir.v1.Identifier
+	47,  // 97: dql.ir.v1.Sequence.type:type_name -> dql.ir.v1.Type
+	44,  // 98: dql.ir.v1.Sequence.owned_by:type_name -> dql.ir.v1.QualifiedName
+	45,  // 99: dql.ir.v1.Sequence.annotations:type_name -> dql.ir.v1.Annotation
+	46,  // 100: dql.ir.v1.Sequence.extensions:type_name -> google.protobuf.Any
+	101, // [101:101] is the sub-list for method output_type
+	101, // [101:101] is the sub-list for method input_type
+	101, // [101:101] is the sub-list for extension type_name
+	101, // [101:101] is the sub-list for extension extendee
+	0,   // [0:101] is the sub-list for field type_name
 }
 
 func init() { file_dql_ir_v1_objects_proto_init() }
@@ -3575,11 +3719,11 @@ func file_dql_ir_v1_objects_proto_init() {
 	file_dql_ir_v1_names_proto_init()
 	file_dql_ir_v1_types_proto_init()
 	file_dql_ir_v1_values_proto_init()
-	file_dql_ir_v1_objects_proto_msgTypes[6].OneofWrappers = []any{
+	file_dql_ir_v1_objects_proto_msgTypes[7].OneofWrappers = []any{
 		(*Constraint_Portable)(nil),
 		(*Constraint_Opaque)(nil),
 	}
-	file_dql_ir_v1_objects_proto_msgTypes[8].OneofWrappers = []any{
+	file_dql_ir_v1_objects_proto_msgTypes[9].OneofWrappers = []any{
 		(*PortableConstraint_Length)(nil),
 		(*PortableConstraint_Range)(nil),
 		(*PortableConstraint_Digits)(nil),
@@ -3587,14 +3731,14 @@ func file_dql_ir_v1_objects_proto_init() {
 		(*PortableConstraint_NotEmpty)(nil),
 		(*PortableConstraint_Pattern)(nil),
 	}
-	file_dql_ir_v1_objects_proto_msgTypes[9].OneofWrappers = []any{}
+	file_dql_ir_v1_objects_proto_msgTypes[10].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_dql_ir_v1_objects_proto_rawDesc), len(file_dql_ir_v1_objects_proto_rawDesc)),
 			NumEnums:      16,
-			NumMessages:   26,
+			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -348,7 +348,11 @@ type Bundle struct {
 	Diagnostics []*Diagnostic `protobuf:"bytes,8,rep,name=diagnostics,proto3" json:"diagnostics,omitempty"`
 	// The operator catalog: the core's, the type plugins' and the dialect
 	// plugin's, sorted by name (§9.1, §9.3).
-	Operators     []*Operator `protobuf:"bytes,9,rep,name=operators,proto3" json:"operators,omitempty"`
+	Operators []*Operator `protobuf:"bytes,9,rep,name=operators,proto3" json:"operators,omitempty"`
+	// The type plugins' declarations, sorted by native namespace, then object
+	// (§8.3). Set by the core from the type plugins' results; a bundle that
+	// holds any requires the type-plugins feature.
+	TypeSemantics []*TypeSemantics `protobuf:"bytes,10,rep,name=type_semantics,json=typeSemantics,proto3" json:"type_semantics,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -442,6 +446,13 @@ func (x *Bundle) GetDiagnostics() []*Diagnostic {
 func (x *Bundle) GetOperators() []*Operator {
 	if x != nil {
 		return x.Operators
+	}
+	return nil
+}
+
+func (x *Bundle) GetTypeSemantics() []*TypeSemantics {
+	if x != nil {
+		return x.TypeSemantics
 	}
 	return nil
 }
@@ -1136,7 +1147,7 @@ var File_dql_ir_v1_bundle_proto protoreflect.FileDescriptor
 
 const file_dql_ir_v1_bundle_proto_rawDesc = "" +
 	"\n" +
-	"\x16dql/ir/v1/bundle.proto\x12\tdql.ir.v1\x1a\x17dql/ir/v1/catalog.proto\x1a\x1bdql/ir/v1/diagnostics.proto\x1a\x15dql/ir/v1/names.proto\x1a\x17dql/ir/v1/objects.proto\x1a\x19dql/ir/v1/operators.proto\x1a\x17dql/ir/v1/queries.proto\x1a\x16dql/ir/v1/shapes.proto\"\xd1\x03\n" +
+	"\x16dql/ir/v1/bundle.proto\x12\tdql.ir.v1\x1a\x17dql/ir/v1/catalog.proto\x1a\x1bdql/ir/v1/diagnostics.proto\x1a\x15dql/ir/v1/names.proto\x1a\x17dql/ir/v1/objects.proto\x1a\x19dql/ir/v1/operators.proto\x1a\x17dql/ir/v1/queries.proto\x1a\x16dql/ir/v1/shapes.proto\"\x92\x04\n" +
 	"\x06Bundle\x12.\n" +
 	"\aversion\x18\x01 \x01(\v2\x14.dql.ir.v1.IrVersionR\aversion\x12+\n" +
 	"\x11required_features\x18\x02 \x03(\tR\x10requiredFeatures\x12,\n" +
@@ -1146,7 +1157,9 @@ const file_dql_ir_v1_bundle_proto_rawDesc = "" +
 	"\x06shapes\x18\x06 \x01(\v2\x15.dql.ir.v1.ShapeLayerR\x06shapes\x12/\n" +
 	"\aqueries\x18\a \x01(\v2\x15.dql.ir.v1.QueryLayerR\aqueries\x127\n" +
 	"\vdiagnostics\x18\b \x03(\v2\x15.dql.ir.v1.DiagnosticR\vdiagnostics\x121\n" +
-	"\toperators\x18\t \x03(\v2\x13.dql.ir.v1.OperatorR\toperators\"z\n" +
+	"\toperators\x18\t \x03(\v2\x13.dql.ir.v1.OperatorR\toperators\x12?\n" +
+	"\x0etype_semantics\x18\n" +
+	" \x03(\v2\x18.dql.ir.v1.TypeSemanticsR\rtypeSemantics\"z\n" +
 	"\tIrVersion\x12\x19\n" +
 	"\x05major\x18\x01 \x01(\rH\x00R\x05major\x88\x01\x01\x12\x19\n" +
 	"\x05minor\x18\x02 \x01(\rH\x01R\x05minor\x88\x01\x01\x12\x19\n" +
@@ -1271,16 +1284,17 @@ var file_dql_ir_v1_bundle_proto_goTypes = []any{
 	(*Catalog)(nil),            // 15: dql.ir.v1.Catalog
 	(*Diagnostic)(nil),         // 16: dql.ir.v1.Diagnostic
 	(*Operator)(nil),           // 17: dql.ir.v1.Operator
-	(*OperatorSupport)(nil),    // 18: dql.ir.v1.OperatorSupport
-	(ConsistencyLevel)(0),      // 19: dql.ir.v1.ConsistencyLevel
-	(*QualifiedName)(nil),      // 20: dql.ir.v1.QualifiedName
-	(*Shape)(nil),              // 21: dql.ir.v1.Shape
-	(*RelationUnion)(nil),      // 22: dql.ir.v1.RelationUnion
-	(*Conversion)(nil),         // 23: dql.ir.v1.Conversion
-	(*Upsert)(nil),             // 24: dql.ir.v1.Upsert
-	(*KeyMerge)(nil),           // 25: dql.ir.v1.KeyMerge
-	(*Query)(nil),              // 26: dql.ir.v1.Query
-	(Fidelity)(0),              // 27: dql.ir.v1.Fidelity
+	(*TypeSemantics)(nil),      // 18: dql.ir.v1.TypeSemantics
+	(*OperatorSupport)(nil),    // 19: dql.ir.v1.OperatorSupport
+	(ConsistencyLevel)(0),      // 20: dql.ir.v1.ConsistencyLevel
+	(*QualifiedName)(nil),      // 21: dql.ir.v1.QualifiedName
+	(*Shape)(nil),              // 22: dql.ir.v1.Shape
+	(*RelationUnion)(nil),      // 23: dql.ir.v1.RelationUnion
+	(*Conversion)(nil),         // 24: dql.ir.v1.Conversion
+	(*Upsert)(nil),             // 25: dql.ir.v1.Upsert
+	(*KeyMerge)(nil),           // 26: dql.ir.v1.KeyMerge
+	(*Query)(nil),              // 27: dql.ir.v1.Query
+	(Fidelity)(0),              // 28: dql.ir.v1.Fidelity
 }
 var file_dql_ir_v1_bundle_proto_depIdxs = []int32{
 	6,  // 0: dql.ir.v1.Bundle.version:type_name -> dql.ir.v1.IrVersion
@@ -1291,33 +1305,34 @@ var file_dql_ir_v1_bundle_proto_depIdxs = []int32{
 	12, // 5: dql.ir.v1.Bundle.queries:type_name -> dql.ir.v1.QueryLayer
 	16, // 6: dql.ir.v1.Bundle.diagnostics:type_name -> dql.ir.v1.Diagnostic
 	17, // 7: dql.ir.v1.Bundle.operators:type_name -> dql.ir.v1.Operator
-	0,  // 8: dql.ir.v1.CapabilityProfile.dialect:type_name -> dql.ir.v1.Dialect
-	18, // 9: dql.ir.v1.CapabilityProfile.operators:type_name -> dql.ir.v1.OperatorSupport
-	9,  // 10: dql.ir.v1.CapabilityProfile.error_codes:type_name -> dql.ir.v1.ErrorCode
-	10, // 11: dql.ir.v1.CapabilityProfile.violations:type_name -> dql.ir.v1.ViolationReport
-	19, // 12: dql.ir.v1.CapabilityProfile.consistency_levels:type_name -> dql.ir.v1.ConsistencyLevel
-	8,  // 13: dql.ir.v1.CapabilityProfile.replication:type_name -> dql.ir.v1.ReplicationQueries
-	2,  // 14: dql.ir.v1.CapabilityProfile.statement_modes:type_name -> dql.ir.v1.StatementMode
-	1,  // 15: dql.ir.v1.CapabilityProfile.returned_rows:type_name -> dql.ir.v1.ReturnedRows
-	3,  // 16: dql.ir.v1.ErrorCode.kind:type_name -> dql.ir.v1.ErrorKind
-	3,  // 17: dql.ir.v1.ViolationReport.kind:type_name -> dql.ir.v1.ErrorKind
-	20, // 18: dql.ir.v1.ViolationReport.object:type_name -> dql.ir.v1.QualifiedName
-	21, // 19: dql.ir.v1.ShapeLayer.shapes:type_name -> dql.ir.v1.Shape
-	22, // 20: dql.ir.v1.ShapeLayer.unions:type_name -> dql.ir.v1.RelationUnion
-	23, // 21: dql.ir.v1.ShapeLayer.conversions:type_name -> dql.ir.v1.Conversion
-	24, // 22: dql.ir.v1.ShapeLayer.upserts:type_name -> dql.ir.v1.Upsert
-	25, // 23: dql.ir.v1.ShapeLayer.merges:type_name -> dql.ir.v1.KeyMerge
-	26, // 24: dql.ir.v1.QueryLayer.queries:type_name -> dql.ir.v1.Query
-	13, // 25: dql.ir.v1.QueryLayer.fragments:type_name -> dql.ir.v1.FragmentTable
-	0,  // 26: dql.ir.v1.FragmentTable.dialect:type_name -> dql.ir.v1.Dialect
-	4,  // 27: dql.ir.v1.FragmentTable.placeholder:type_name -> dql.ir.v1.Placeholder
-	14, // 28: dql.ir.v1.FragmentTable.fragments:type_name -> dql.ir.v1.Fragment
-	27, // 29: dql.ir.v1.Fragment.fidelity:type_name -> dql.ir.v1.Fidelity
-	30, // [30:30] is the sub-list for method output_type
-	30, // [30:30] is the sub-list for method input_type
-	30, // [30:30] is the sub-list for extension type_name
-	30, // [30:30] is the sub-list for extension extendee
-	0,  // [0:30] is the sub-list for field type_name
+	18, // 8: dql.ir.v1.Bundle.type_semantics:type_name -> dql.ir.v1.TypeSemantics
+	0,  // 9: dql.ir.v1.CapabilityProfile.dialect:type_name -> dql.ir.v1.Dialect
+	19, // 10: dql.ir.v1.CapabilityProfile.operators:type_name -> dql.ir.v1.OperatorSupport
+	9,  // 11: dql.ir.v1.CapabilityProfile.error_codes:type_name -> dql.ir.v1.ErrorCode
+	10, // 12: dql.ir.v1.CapabilityProfile.violations:type_name -> dql.ir.v1.ViolationReport
+	20, // 13: dql.ir.v1.CapabilityProfile.consistency_levels:type_name -> dql.ir.v1.ConsistencyLevel
+	8,  // 14: dql.ir.v1.CapabilityProfile.replication:type_name -> dql.ir.v1.ReplicationQueries
+	2,  // 15: dql.ir.v1.CapabilityProfile.statement_modes:type_name -> dql.ir.v1.StatementMode
+	1,  // 16: dql.ir.v1.CapabilityProfile.returned_rows:type_name -> dql.ir.v1.ReturnedRows
+	3,  // 17: dql.ir.v1.ErrorCode.kind:type_name -> dql.ir.v1.ErrorKind
+	3,  // 18: dql.ir.v1.ViolationReport.kind:type_name -> dql.ir.v1.ErrorKind
+	21, // 19: dql.ir.v1.ViolationReport.object:type_name -> dql.ir.v1.QualifiedName
+	22, // 20: dql.ir.v1.ShapeLayer.shapes:type_name -> dql.ir.v1.Shape
+	23, // 21: dql.ir.v1.ShapeLayer.unions:type_name -> dql.ir.v1.RelationUnion
+	24, // 22: dql.ir.v1.ShapeLayer.conversions:type_name -> dql.ir.v1.Conversion
+	25, // 23: dql.ir.v1.ShapeLayer.upserts:type_name -> dql.ir.v1.Upsert
+	26, // 24: dql.ir.v1.ShapeLayer.merges:type_name -> dql.ir.v1.KeyMerge
+	27, // 25: dql.ir.v1.QueryLayer.queries:type_name -> dql.ir.v1.Query
+	13, // 26: dql.ir.v1.QueryLayer.fragments:type_name -> dql.ir.v1.FragmentTable
+	0,  // 27: dql.ir.v1.FragmentTable.dialect:type_name -> dql.ir.v1.Dialect
+	4,  // 28: dql.ir.v1.FragmentTable.placeholder:type_name -> dql.ir.v1.Placeholder
+	14, // 29: dql.ir.v1.FragmentTable.fragments:type_name -> dql.ir.v1.Fragment
+	28, // 30: dql.ir.v1.Fragment.fidelity:type_name -> dql.ir.v1.Fidelity
+	31, // [31:31] is the sub-list for method output_type
+	31, // [31:31] is the sub-list for method input_type
+	31, // [31:31] is the sub-list for extension type_name
+	31, // [31:31] is the sub-list for extension extendee
+	0,  // [0:31] is the sub-list for field type_name
 }
 
 func init() { file_dql_ir_v1_bundle_proto_init() }
