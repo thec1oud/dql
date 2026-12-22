@@ -35,6 +35,26 @@ func TestLocate(t *testing.T) {
 	if _, err := Locate("missing", "", builtins); err == nil || !strings.Contains(err.Error(), "dql-plugin-missing is not on PATH") {
 		t.Errorf("missing plugin: %v", err)
 	}
+	// A name is never a path, with or without an explicit path.
+	for _, name := range []string{"", "../thirdparty", "a/b", "Go", "-x", "x y"} {
+		if _, err := Locate(name, "", builtins); err == nil || !strings.Contains(err.Error(), "is not valid") {
+			t.Errorf("Locate(%q): %v", name, err)
+		}
+	}
+	if _, err := Locate("../x", "/opt/x", builtins); err == nil {
+		t.Error("an explicit path does not excuse an invalid name")
+	}
+}
+
+func TestValidName(t *testing.T) {
+	for name, want := range map[string]bool{
+		"go": true, "pg-live": true, "dpg-snapshot": true, "citext": true, "x2": true, "2x": true,
+		"": false, "-go": false, "Go": false, "go/x": false, "..": false, "go_x": false, "go x": false,
+	} {
+		if got := ValidName(name); got != want {
+			t.Errorf("ValidName(%q) = %v, want %v", name, got, want)
+		}
+	}
 }
 
 func TestOpen(t *testing.T) {

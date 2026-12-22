@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os/exec"
+	"regexp"
 
 	irv1 "github.com/thec1oud/dql/proto/dql/ir/v1"
 )
@@ -11,6 +12,14 @@ import (
 // ExecutablePrefix names third-party plugin executables: plugin "foo" is
 // dql-plugin-foo on PATH.
 const ExecutablePrefix = "dql-plugin-"
+
+// validName is what a plugin name may be: lower-case letters, digits and
+// hyphens, starting with a letter or digit. A name never holds a path
+// separator, so dql-plugin-<name> is always looked up on PATH.
+var validName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
+
+// ValidName reports whether name may name a plugin in dql.yaml.
+func ValidName(name string) bool { return validName.MatchString(name) }
 
 // Target is where a plugin runs: in-process, or as an executable.
 type Target struct {
@@ -29,6 +38,9 @@ type Target struct {
 // Locate resolves a plugin named in dql.yaml. An explicit path wins; then a
 // shipped plugin built into dql; then dql-plugin-<name> on PATH (ADR 0002).
 func Locate(name, path string, builtins map[string]Plugin) (Target, error) {
+	if !ValidName(name) {
+		return Target{}, fmt.Errorf("plugin name %q is not valid; use lower-case letters, digits and hyphens", name)
+	}
 	if path != "" {
 		return Target{Name: name, Path: path}, nil
 	}

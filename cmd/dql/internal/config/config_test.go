@@ -210,6 +210,25 @@ opaque-fallback: json
 		t.Errorf("got %v", codes)
 	}
 
+	// A plugin name is never a path.
+	c, _ = Parse([]byte(`
+sources:
+  - plugin: ../pg-live
+emit:
+  - plugin: Go
+    dialect: postgres
+`))
+	var invalid []string
+	for _, d := range c.Validate() {
+		invalid = append(invalid, d.GetCode()+": "+d.GetMessage())
+	}
+	if want := strings.Join([]string{
+		`config-plugin-invalid: sources[0] names plugin "../pg-live"; a plugin name holds only lower-case letters, digits and hyphens`,
+		`config-plugin-invalid: emit[0] names plugin "Go"; a plugin name holds only lower-case letters, digits and hyphens`,
+	}, "\n"); strings.Join(invalid, "\n") != want {
+		t.Errorf("got\n%s", strings.Join(invalid, "\n"))
+	}
+
 	// The shipped sources need their own settings and no other plugin's.
 	c, _ = Parse([]byte(`
 sources:
