@@ -390,7 +390,7 @@ func (g *generator) sources(e *entity) {
 			sensitive = ", Sensitive: true"
 		}
 		preds = append(preds, fmt.Sprintf("%s.Compare[%s](%q, %q, %s.Arg{Value: s.scope.%s%s%s}).Node()",
-			dql, e.tableType(), "op.eq", e.colFragment(fld.GetColumn()), dql, g.fieldName(e.scope, fld.GetColumn()), sensitive, typeField(g.dbType(fld.GetType(), false))))
+			dql, e.tableType(), g.opFragment("eq", e.colFragment(fld.GetColumn())), e.colFragment(fld.GetColumn()), dql, g.fieldName(e.scope, fld.GetColumn()), sensitive, typeField(g.dbType(fld.GetType(), false))))
 	}
 	scope, visible := "", ""
 	if len(preds) > 0 {

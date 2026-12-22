@@ -510,3 +510,19 @@ func TestPlanNews(t *testing.T) {
 		t.Errorf("a template without the hole: %s", got)
 	}
 }
+
+// §8.3: a key or scope column with the dialect's own eq, such as a type a
+// type plugin declared, compares with it.
+func TestPlanColumnEq(t *testing.T) {
+	b := shop(t)
+	addFragments(b, "op.eq.tags.id", "op.eq.users.tenant_id")
+	qs := planned(b)
+	for name, plan := range map[string]string{
+		"tag.get.by_primary": "select.tag.full.flat + clause.where(0=op.eq.tags.id(0=col.tags.id, 1=$key.id))",
+		"user.count":         "count.users(where=clause.where(0=op.eq.users.tenant_id(0=col.users.tenant_id, 1=$scope.tenant_id)))",
+	} {
+		if got := describe(qs[name].GetPlan().GetParts()); got != plan {
+			t.Errorf("%s\n got %s\nwant %s", name, got, plan)
+		}
+	}
+}
