@@ -4,16 +4,20 @@ import (
 	"context"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"google.golang.org/protobuf/proto"
 
 	"github.com/thec1oud/dql/cmd/dql/internal/config"
 	"github.com/thec1oud/dql/core/bundle"
 	"github.com/thec1oud/dql/core/types"
 	"github.com/thec1oud/dql/plugin"
 	irv1 "github.com/thec1oud/dql/proto/dql/ir/v1"
+	"github.com/thec1oud/dql/typeplugins/citext"
 )
 
 // fakeType is an in-process type plugin.
@@ -157,5 +161,39 @@ func TestGenerateTypePluginFails(t *testing.T) {
 func TestTypeLayerNone(t *testing.T) {
 	if typeLayer(context.Background(), &config.Config{}) != nil {
 		t.Error("typeLayer without types: should be nil")
+	}
+}
+
+// §8.3: the shipped citext plugin completes users.nickname, built in and
+// as an executable alike.
+func TestGenerateCitext(t *testing.T) {
+	bin := filepath.Join(t.TempDir(), "dql-plugin-citext")
+	build := exec.Command("go", "build", "-o", bin, "github.com/thec1oud/dql/typeplugins/cmd/dql-plugin-citext")
+	if out, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	var bundles []*irv1.Bundle
+	for _, entries := range []string{"  - plugin: citext\n", "  - plugin: citext\n    path: " + bin + "\n"} {
+		code, stderr, b := generateTypes(t, entries)
+		if code != 0 {
+			t.Fatalf("%d %q", code, stderr)
+		}
+		bundles = append(bundles, b)
+	}
+	if !proto.Equal(bundles[0], bundles[1]) {
+		t.Error("the built-in and the executable plugin disagree")
+	}
+	b := bundles[0]
+	if s := b.GetTypeSemantics(); len(s) != 1 || s[0].GetPlugin() != "citext" || s[0].GetPluginVersion() != citext.Version ||
+		s[0].GetNative().GetNamespace() != "public" {
+		t.Fatalf("type semantics %v", s)
+	}
+	nick := column(b, "users", "nickname")
+	if got, want := operatorNames(nick), []string{"eq", "ge", "gt", "in", "is_not_null", "is_null", "le", "like", "lt", "ne"}; !slices.Equal(got, want) {
+		t.Errorf("nickname operators %v, want %v", got, want)
+	}
+	if c := nick.GetCollation(); c.GetName() != "default" || c.GetCaseSensitive() != irv1.Tristate_TRISTATE_FALSE ||
+		c.GetDeterministic() != irv1.Tristate_TRISTATE_TRUE || c.GetClientFold() != irv1.ClientFold_CLIENT_FOLD_UNSPECIFIED {
+		t.Errorf("nickname collation %v", c)
 	}
 }

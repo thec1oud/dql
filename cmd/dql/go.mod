@@ -13,6 +13,7 @@ require (
 	github.com/thec1oud/dql/querysources/sqlserver v0.0.0
 	github.com/thec1oud/dql/sources v0.0.0
 	github.com/thec1oud/dql/testkit v0.0.0
+	github.com/thec1oud/dql/typeplugins v0.0.0
 )
 
 require (
@@ -55,3 +56,5 @@ replace github.com/thec1oud/dql/querysources/mysql => ../../querysources/mysql
 
 replace github.com/thec1oud/dql/querysources/sqlite => ../../querysources/sqlite
 replace github.com/thec1oud/dql/querysources/sqlserver => ../../querysources/sqlserver
+
+replace github.com/thec1oud/dql/typeplugins => ../../typeplugins
