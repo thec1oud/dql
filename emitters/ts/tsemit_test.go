@@ -28,7 +28,7 @@ func TestHandshake(t *testing.T) {
 	hs := New("", Settings{}).Handshake()
 	if hs.GetPlugin().GetName() != "ts" || hs.GetPlugin().GetKind() != irv1.PluginKind_PLUGIN_KIND_EMITTER ||
 		hs.GetIrVersions().GetMin() != "1.0.0" || hs.GetIrVersions().GetMaxMajor() != 1 ||
-		!slices.Equal(hs.GetFeatures(), []string{"cross-catalog", "opaque-types", "weak-types"}) {
+		!slices.Equal(hs.GetFeatures(), []string{"cross-catalog", "opaque-types", "type-plugins", "weak-types"}) {
 		t.Errorf("handshake %v", hs)
 	}
 }

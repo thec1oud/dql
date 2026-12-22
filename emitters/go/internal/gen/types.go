@@ -3,6 +3,8 @@ package gen
 import (
 	"strings"
 
+	"google.golang.org/protobuf/proto"
+
 	irv1 "github.com/thec1oud/dql/proto/dql/ir/v1"
 )
 
@@ -130,6 +132,9 @@ func (g *generator) opaqueType(f *file, t *irv1.Type, at *irv1.QualifiedName, wh
 		}
 		return f.use(path, packageName(path)) + "." + name
 	}
+	if h := g.hosted(t); h != t {
+		return g.goType(f, h, at, what)
+	}
 	switch t.GetOpaque().GetFallback() {
 	case irv1.OpaqueFallback_OPAQUE_FALLBACK_STRING:
 		return "string"
@@ -138,6 +143,21 @@ func (g *generator) opaqueType(f *file, t *irv1.Type, at *irv1.QualifiedName, wh
 	}
 	g.errorf(CodeOpaqueUnmapped, at, "%s has opaque type %s, which the go emitter's types setting does not map (§8.3); add %s: { go: <type> } under types", what, native, native)
 	return "any"
+}
+
+// hosted returns what a type plugin declared the opaque type t behaves as,
+// text or bytes, with t's native type, when the types setting does not map
+// t; t otherwise. The types setting wins, then the declaration, then the
+// fallback (§8.3).
+func (g *generator) hosted(t *irv1.Type) *irv1.Type {
+	b := t.GetOpaque().GetBehavesAs()
+	n := t.GetNative().GetName()
+	if _, mapped := g.o.Types[n.GetNamespace()+"."+n.GetObject()]; b == nil || mapped {
+		return t
+	}
+	h := proto.CloneOf(b)
+	h.Native = t.GetNative()
+	return h
 }
 
 // splitQualified splits import/path.Name into its import path and type name.

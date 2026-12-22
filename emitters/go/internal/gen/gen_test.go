@@ -30,6 +30,14 @@ func opaque(ns, object string, fb irv1.OpaqueFallback) *irv1.Type {
 		Native: &irv1.NativeType{Name: &irv1.QualifiedName{Namespace: ns, Object: object}}}
 }
 
+// declared is an opaque type a type plugin declared as behaving as
+// behaves, which the core stamps with no fallback (§8.3).
+func declared(ns, object string, behaves *irv1.Type) *irv1.Type {
+	t := opaque(ns, object, irv1.OpaqueFallback_OPAQUE_FALLBACK_UNSPECIFIED)
+	t.GetOpaque().BehavesAs = behaves
+	return t
+}
+
 // bundle holds one namespace with ns's objects, in a catalog shop.
 func bundle(ns *irv1.Namespace) *irv1.Bundle {
 	ns.Name = &irv1.Identifier{Stored: "app"}
@@ -123,12 +131,18 @@ func everyType() []typeCase {
 		{opaque("public", "geometry", irv1.OpaqueFallback_OPAQUE_FALLBACK_UNSPECIFIED), "pgtype.Point"},
 		{opaque("public", "ltree", irv1.OpaqueFallback_OPAQUE_FALLBACK_STRING), "string"},
 		{opaque("public", "hstore", irv1.OpaqueFallback_OPAQUE_FALLBACK_BYTES), "[]byte"},
+		// A declared type is what it behaves as, unless the types setting
+		// maps it.
+		{declared("ext", "citext", &irv1.Type{Kind: &irv1.Type_Text{Text: &irv1.Text{}}}), "string"},
+		{declared("ext", "blob", &irv1.Type{Kind: &irv1.Type_Bytes{Bytes: &irv1.Bytes{}}}), "[]byte"},
+		{declared("ext", "mapped", &irv1.Type{Kind: &irv1.Type_Text{Text: &irv1.Text{}}}), "uuid.UUID"},
 	}
 }
 
 var everyTypeOptions = Options{Types: map[string]string{
 	"public.citext":   "string",
 	"public.geometry": "github.com/jackc/pgx/v5/pgtype.Point",
+	"ext.mapped":      "github.com/google/uuid.UUID",
 }}
 
 // everyNamespace holds the composite type every, with an attribute aN of the

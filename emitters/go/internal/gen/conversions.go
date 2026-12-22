@@ -470,6 +470,7 @@ func (g *generator) equal(f *file, a, b string, t *irv1.Type, k *irv1.KeyCompari
 		}
 		t = g.named[keyOf(n.Named.GetDomain())].base
 	}
+	t = g.hosted(t)
 	kind := t.ProtoReflect().WhichOneof(t.ProtoReflect().Descriptor().Oneofs().ByName("kind"))
 	name := ""
 	if kind != nil {

@@ -130,6 +130,7 @@ func (g *generator) conv(f *file, t *irv1.Type, at *irv1.QualifiedName, what str
 	if n := t.GetNarrowed(); n != nil {
 		return f.rt("asserted", true) + "(" + g.narrowedConv(f, t, at, what) + ", " + jsString(n.GetAssertion()) + ")"
 	}
+	t = g.hosted(t)
 	kind := t.ProtoReflect().WhichOneof(t.ProtoReflect().Descriptor().Oneofs().ByName("kind"))
 	if kind == nil {
 		g.tsType(f, t, at, what) // reports the unknown type

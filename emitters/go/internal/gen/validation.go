@@ -36,6 +36,7 @@ func (g *generator) baseOf(f *file, t *irv1.Type) (*irv1.Type, string, family) {
 	for t.GetNamed().GetDomain() != nil {
 		t = g.named[keyOf(t.GetNamed().GetDomain())].base
 	}
+	t = g.hosted(t)
 	name := ""
 	if k := t.ProtoReflect().WhichOneof(t.ProtoReflect().Descriptor().Oneofs().ByName("kind")); k != nil {
 		name = string(k.Name())
