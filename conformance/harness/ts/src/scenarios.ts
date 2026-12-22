@@ -35,7 +35,7 @@ export const dialects: Readonly<Record<string, Dialect>> = {
     label: "Postgres",
     env: "DQL_TEST_POSTGRES_URL",
     modes: ["prepare", "describe"],
-    features: ["arrays", "composites", "deadlock", "lock-timeout", "named-foreign-keys", "params-65535", "pattern-checks", "regex-match", "replica", "replica-read-your-writes", "returning", "serialization-failure", "settable-identity", "stall"],
+    features: ["arrays", "citext", "composites", "deadlock", "lock-timeout", "named-foreign-keys", "params-65535", "pattern-checks", "regex-match", "replica", "replica-read-your-writes", "returning", "serialization-failure", "settable-identity", "stall"],
     database: postgres.database,
     replica: { env: "DQL_TEST_POSTGRES_REPLICA_URL", of: (dsn, base) => postgres.replicaOf(dsn, base) },
   },

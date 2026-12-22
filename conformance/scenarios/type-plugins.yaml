@@ -1,0 +1,95 @@
+scenario: type-plugins
+schema: shop_variants
+requires: [arrays, citext]
+# The citext type plugin declares citext case-insensitive and behaving as
+# text (§8.3). members.nick is citext, its key; members.aliases is citext[];
+# members.handle is the domain handle over citext. Each reads and writes as
+# a string, compares without regard to case in the database, and the
+# operators generated for it are the plugin's: eq, ne, lt, le, gt, ge, in
+# and like, with null tests where it is nullable. Merging by its key is
+# Fallible: the client cannot compare citext as the database does (§8.9).
+steps:
+  - op: members.insert
+    input: { nick: Ann, aliases: [a, B], handle: Handle }
+    save: ann
+    expect:
+      row: { nick: Ann, aliases: [a, B], handle: Handle }
+  - op: members.insert
+    input: { nick: Bob }
+    save: bob
+    expect:
+      row: { nick: Bob, aliases: null, handle: null }
+  # The key is unique without regard to case.
+  - op: members.insert
+    input: { nick: ANN }
+    expect:
+      error: { class: UniqueViolation, constraint: members_pkey }
+  - op: members.get
+    key: { nick: aNn }
+    expect:
+      row: { nick: Ann, handle: Handle }
+  - op: select
+    from: members
+    shape: member_full
+    filter: [{ column: nick, op: eq, value: ANN }]
+    expect:
+      rows: [{ nick: Ann }]
+  - op: select
+    from: members
+    shape: member_full
+    filter: [{ column: nick, op: in, value: [x, bOB, ann] }]
+    order: [{ column: nick }]
+    expect:
+      rows: [{ nick: Ann }, { nick: Bob }]
+  - op: select
+    from: members
+    shape: member_full
+    filter: [{ column: nick, op: like, value: "a%" }]
+    expect:
+      rows: [{ nick: Ann }]
+  - op: select
+    from: members
+    shape: member_full
+    filter: [{ column: nick, op: gt, value: ANN }]
+    expect:
+      rows: [{ nick: Bob }]
+  - op: select
+    from: members
+    shape: member_full
+    filter: [{ column: handle, op: eq, value: HANDLE }]
+    expect:
+      rows: [{ nick: Ann }]
+  - op: select
+    from: members
+    shape: member_full
+    filter: [{ column: handle, op: like, value: "h%" }]
+    expect:
+      rows: [{ nick: Ann }]
+  - op: select
+    from: members
+    shape: member_full
+    filter: [{ column: handle, op: is_null }]
+    expect:
+      rows: [{ nick: Bob }]
+  - op: select
+    from: members
+    shape: member_full
+    filter: [{ column: aliases, op: array_contains, value: b }]
+    expect:
+      rows: [{ nick: Ann }]
+  # A change whose key is the row's byte for byte merges; one whose key
+  # the database would match but the client cannot is an error.
+  - op: convert
+    call: merge_member_by_key
+    args:
+      - [$ann]
+      - [{ key: { nick: Ann }, value: { handle: Other } }]
+    expect:
+      rows: [{ nick: Ann, handle: Other }]
+  - op: convert
+    call: merge_member_by_key
+    args:
+      - [$ann]
+      - [{ key: { nick: ANN }, value: { handle: Other } }]
+    expect:
+      error: {}
