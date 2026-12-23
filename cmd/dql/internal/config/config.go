@@ -18,6 +18,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/thec1oud/dql/core/shapes"
+	"github.com/thec1oud/dql/plugin"
 	irv1 "github.com/thec1oud/dql/proto/dql/ir/v1"
 )
 
@@ -336,6 +337,8 @@ func (c *Config) Validate() []*irv1.Diagnostic {
 	for i, s := range c.Sources {
 		if s.Plugin == "" {
 			add("config-plugin-missing", "sources[%d] names no plugin; set plugin:", i)
+		} else if !plugin.ValidName(s.Plugin) {
+			add("config-plugin-invalid", "sources[%d] names plugin %q; a plugin name holds only lower-case letters, digits and hyphens", i, s.Plugin)
 		}
 		rules := shipped[s.Plugin]
 		for _, name := range rules.required {
@@ -352,6 +355,8 @@ func (c *Config) Validate() []*irv1.Diagnostic {
 	for i, e := range c.Emit {
 		if e.Plugin == "" {
 			add("config-plugin-missing", "emit[%d] names no plugin; set plugin:", i)
+		} else if !plugin.ValidName(e.Plugin) {
+			add("config-plugin-invalid", "emit[%d] names plugin %q; a plugin name holds only lower-case letters, digits and hyphens", i, e.Plugin)
 		}
 		if !slices.Contains(Dialects, e.Dialect) {
 			add("config-dialect-unknown", "emit[%d] targets dialect %q; use one of %v", i, e.Dialect, Dialects)
