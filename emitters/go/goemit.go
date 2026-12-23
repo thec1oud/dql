@@ -27,7 +27,7 @@ const Name = "go"
 const Version = "1.0.0"
 
 // Features are the optional IR capabilities the emitter implements (§3.3).
-var Features = []string{"cross-catalog", "opaque-types", "weak-types"}
+var Features = []string{"cross-catalog", "opaque-types", "type-plugins", "weak-types"}
 
 // Plugin generates the package its emit entry describes on every invocation.
 type Plugin struct {

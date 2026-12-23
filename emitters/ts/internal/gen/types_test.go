@@ -126,6 +126,11 @@ func TestTsType(t *testing.T) {
 		{opaque("public", "vector", irv1.OpaqueFallback_OPAQUE_FALLBACK_UNSPECIFIED), "Vector", "", "pgvector"},
 		{opaque("public", "ltree", irv1.OpaqueFallback_OPAQUE_FALLBACK_STRING), "string", "", ""},
 		{opaque("public", "blob", irv1.OpaqueFallback_OPAQUE_FALLBACK_BYTES), "Uint8Array", "", ""},
+		// A declared type is what it behaves as, unless the types setting
+		// maps it (§8.3).
+		{declaredOf("ext", "citext", text), "string", "", ""},
+		{declaredOf("ext", "blob", ty(&irv1.Type_Bytes{Bytes: &irv1.Bytes{}})), "Uint8Array", "", ""},
+		{declaredOf("public", "vector", text), "Vector", "", "pgvector"},
 	} {
 		g := &generator{
 			o: Options{Types: map[string]string{"public.citext": "string", "public.vector": "pgvector#Vector"}},

@@ -490,3 +490,40 @@ func TestTypeFacts(t *testing.T) {
 		}
 	}
 }
+
+// §8.3: an opaque type a type plugin declared as text generates what one
+// the opaque-fallback maps to string does: its type, its checks and its
+// equality.
+func TestDeclaredOpaque(t *testing.T) {
+	gen := func(note *irv1.Type) map[string]string {
+		b := thingsBundle(thingConstraints(), nil)
+		for _, c := range b.GetCatalogs()[0].GetNamespaces()[0].GetTables()[0].GetColumns() {
+			if c.GetName().GetStored() == "note" {
+				c.Type = note
+			}
+		}
+		parts, unions := partShapes()
+		draft := shp(thingDraft, "thing draft", "things", []*irv1.Field{
+			vfl("note", note, false, false, "things_note_check", "things_note_in"),
+		})
+		b.Shapes = &irv1.ShapeLayer{Shapes: append(parts, draft), Unions: unions}
+		files, codes := generate(t, b, Options{})
+		if len(codes) != 0 {
+			t.Fatalf("codes %q", codes)
+		}
+		return files
+	}
+	want := gen(opaque("app", "citext", irv1.OpaqueFallback_OPAQUE_FALLBACK_STRING))
+	got := gen(declared("app", "citext", &irv1.Type{Kind: &irv1.Type_Text{Text: &irv1.Text{}}}))
+	if len(got) != len(want) {
+		t.Fatalf("%d files, want %d", len(got), len(want))
+	}
+	for name, src := range want {
+		if got[name] != src {
+			t.Errorf("%s differs:\n%s\nwant:\n%s", name, got[name], src)
+		}
+	}
+	if !strings.Contains(want["dql-checks.dql.go"], "things_note_check") {
+		t.Error("no check on note")
+	}
+}

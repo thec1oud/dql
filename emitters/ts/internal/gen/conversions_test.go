@@ -9,6 +9,9 @@ import (
 	"strings"
 	"testing"
 
+	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/reflect/protoreflect"
+
 	irv1 "github.com/thec1oud/dql/proto/dql/ir/v1"
 )
 
@@ -27,6 +30,37 @@ var (
 
 func opaqueOf(name string, fb irv1.OpaqueFallback) *irv1.Type {
 	return &irv1.Type{Kind: &irv1.Type_Opaque{Opaque: &irv1.Opaque{Fallback: fb}}, Native: &irv1.NativeType{Name: &irv1.QualifiedName{Namespace: "public", Object: name}}}
+}
+
+// declaredOf is an opaque type a type plugin declared as behaving as
+// behaves, which the core stamps with no fallback (§8.3).
+func declaredOf(ns, object string, behaves *irv1.Type) *irv1.Type {
+	return &irv1.Type{Kind: &irv1.Type_Opaque{Opaque: &irv1.Opaque{BehavesAs: behaves}}, Native: &irv1.NativeType{Name: &irv1.QualifiedName{Namespace: ns, Object: object}}}
+}
+
+// declare replaces, everywhere in m, an opaque type falling back to string
+// or bytes with one a type plugin declared as text or bytes.
+func declare(m protoreflect.Message) {
+	if t, ok := m.Interface().(*irv1.Type); ok {
+		switch o := t.GetOpaque(); o.GetFallback() {
+		case irv1.OpaqueFallback_OPAQUE_FALLBACK_STRING:
+			o.Fallback, o.BehavesAs = 0, tText
+		case irv1.OpaqueFallback_OPAQUE_FALLBACK_BYTES:
+			o.Fallback, o.BehavesAs = 0, tBytes
+		}
+	}
+	m.Range(func(fd protoreflect.FieldDescriptor, v protoreflect.Value) bool {
+		switch {
+		case fd.Message() == nil || fd.IsMap():
+		case fd.IsList():
+			for i := range v.List().Len() {
+				declare(v.List().Get(i).Message())
+			}
+		default:
+			declare(v.Message())
+		}
+		return true
+	})
 }
 
 func presetID(entity string, p irv1.Preset, form irv1.Form) *irv1.ShapeId {
@@ -432,5 +466,49 @@ func TestAssertion(t *testing.T) {
 	}
 	if got := g.assertion(s, &irv1.Field{}, c); got != "" {
 		t.Errorf("assertion = %q", got)
+	}
+}
+
+// §8.3: opaque types a type plugin declared as text and bytes generate
+// what ones the opaque-fallback maps to string and bytes do: their types,
+// decoders and merges.
+func TestDeclaredOpaque(t *testing.T) {
+	keyed := []*irv1.Field{
+		fl("id", tInt, false, false),
+		fl("ci", opaqueOf("citext", irv1.OpaqueFallback_OPAQUE_FALLBACK_STRING), false, false),
+		fl("raw", opaqueOf("raw", irv1.OpaqueFallback_OPAQUE_FALLBACK_BYTES), false, false),
+	}
+	layer := &irv1.ShapeLayer{
+		Shapes: append(itemPresets()[2:],
+			shp(presetID("items", irv1.Preset_PRESET_FULL, irv1.Form_FORM_FLAT), "item full", "items", append(slices.Clone(keyed), fl("note", tText, false, true))),
+			shp(presetID("items", irv1.Preset_PRESET_KEY, irv1.Form_FORM_UNSPECIFIED), "item key", "items", keyed)),
+		Conversions: itemConversions()[2:3],
+		Merges: []*irv1.KeyMerge{{Entity: qn("items"), Kind: irv1.ConversionKind_CONVERSION_FALLIBLE, Key: []*irv1.KeyComparison{
+			keyCmp("ci", irv1.Comparison_COMPARISON_EXACT, 0), keyCmp("raw", irv1.Comparison_COMPARISON_EXACT, 0)}}},
+	}
+	o := Options{Types: map[string]string{"public.vector": "number"}}
+	want, codes := generate(t, itemsBundle(layer), o)
+	if len(codes) != 0 {
+		t.Fatalf("codes %q", codes)
+	}
+	b := itemsBundle(layer)
+	declare(b.ProtoReflect())
+	if n := strings.Count(protojson.Format(b), "behavesAs"); n != 6 {
+		t.Fatalf("%d types declared, want 6", n)
+	}
+	got, codes := generate(t, b, o)
+	if len(codes) != 0 {
+		t.Fatalf("codes %q", codes)
+	}
+	if len(got) != len(want) {
+		t.Fatalf("%d files, want %d", len(got), len(want))
+	}
+	for name, src := range want {
+		if got[name] != src {
+			t.Errorf("%s differs:\n%s\nwant:\n%s", name, got[name], src)
+		}
+	}
+	if src := want["item.dql.ts"]; !strings.Contains(src, "r.ci === c.key.ci && bytesEqual(r.raw, c.key.raw)") {
+		t.Errorf("merge:\n%s", src)
 	}
 }

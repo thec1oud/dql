@@ -120,7 +120,7 @@ func TestDecoders(t *testing.T) {
 				"\tout.Buddy = opt.Some(dql.Nullable(d, 3, \"buddy\", dql.Nest(DecodeUserFull)))\n",
 		},
 		"dql-types.dql.go": {
-			"// dqlDecodeEvery decodes a value of composite type shop.app.every:\n// a dql.Row of its attributes in order (§13).\nfunc dqlDecodeEvery(v any) (Every, error) {\n\td := dql.NewDecoder(\"\", v, 46)\n",
+			"// dqlDecodeEvery decodes a value of composite type shop.app.every:\n// a dql.Row of its attributes in order (§13).\nfunc dqlDecodeEvery(v any) (Every, error) {\n\td := dql.NewDecoder(\"\", v, 49)\n",
 			"\tout.A0 = dql.Field(d, 0, \"a0\", \"core.nonnull on shop.app.every.a0\", dql.Bool)\n",
 			"(d, 1, \"a1\", \"core.nonnull on shop.app.every.a1\", dql.Int[int8])\n",
 			"(d, 5, \"a5\", \"core.nonnull on shop.app.every.a5\", dql.Uint[uint8])\n",
@@ -140,7 +140,11 @@ func TestDecoders(t *testing.T) {
 			"(d, 41, \"a41\", \"core.nonnull on shop.app.every.a41\", dql.String)\n",
 			"(d, 42, \"a42\", \"core.nonnull on shop.app.every.a42\", dql.As[pgtype.Point])\n",
 			"(d, 44, \"a44\", \"core.nonnull on shop.app.every.a44\", dql.Bytes)\n",
-			"\tout.Maybe = dql.Nullable(d, 45, \"maybe\", dql.Int[int64])\n",
+			// Declared types decode as what they behave as (§8.3).
+			"(d, 45, \"a45\", \"core.nonnull on shop.app.every.a45\", dql.String)\n",
+			"(d, 46, \"a46\", \"core.nonnull on shop.app.every.a46\", dql.Bytes)\n",
+			"(d, 47, \"a47\", \"core.nonnull on shop.app.every.a47\", dql.As[uuid.UUID])\n",
+			"\tout.Maybe = dql.Nullable(d, 48, \"maybe\", dql.Int[int64])\n",
 			"// dqlDecodeEmail decodes a value of domain shop.app.email (§13).\nfunc dqlDecodeEmail(v any) (Email, error) {\n\tx, err := dql.String(v)\n\treturn Email(x), err\n}",
 		},
 		"user.dql.go": {

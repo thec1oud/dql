@@ -67,6 +67,7 @@ func (g *generator) dialect() {
 		}
 		f.printf("\t},\n")
 	}
+	g.declared(f, dql)
 	f.printf("\tErrors: %s.ErrorMap{\n\t\tCodes: map[string]%s.Class{\n", dql, dql)
 	for _, c := range p.GetErrorCodes() {
 		if class, ok := classes[c.GetKind()]; ok {
@@ -202,4 +203,32 @@ var statementModes = map[irv1.StatementMode]string{
 	irv1.StatementMode_STATEMENT_MODE_PREPARE:  "ModePrepare",
 	irv1.StatementMode_STATEMENT_MODE_DESCRIBE: "ModeDescribe",
 	irv1.StatementMode_STATEMENT_MODE_SIMPLE:   "ModeSimple",
+}
+
+// declared lists the types type plugins declared as behaving as text or
+// bytes, so a driver that cannot load them by name registers them before
+// the types over them (§8.3).
+func (g *generator) declared(f *file, dql string) {
+	var out []string
+	for _, d := range g.b.GetTypeSemantics() {
+		b := d.GetBehavesAs()
+		if b == nil {
+			continue
+		}
+		n := d.GetNative()
+		s := fmt.Sprintf("{Name: %q", n.GetNamespace()+"."+n.GetObject())
+		if b.GetBytes() != nil {
+			s += ", Bytes: true"
+		}
+		out = append(out, s+"}")
+	}
+	if len(out) == 0 {
+		return
+	}
+	slices.Sort(out)
+	f.printf("\tDeclared: []%s.DeclaredType{\n", dql)
+	for _, s := range out {
+		f.printf("\t\t%s,\n", s)
+	}
+	f.printf("\t},\n")
 }

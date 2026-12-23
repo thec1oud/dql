@@ -42,12 +42,20 @@ func squash(s string) string { return blanks.ReplaceAllString(s, " ") }
 // §16.2, §22.5, §23: the dialect file follows the capability profile.
 func TestDialectFile(t *testing.T) {
 	b := shopShapes(t)
+	text, bytes := &irv1.Type{Kind: &irv1.Type_Text{Text: &irv1.Text{}}}, &irv1.Type{Kind: &irv1.Type_Bytes{Bytes: &irv1.Bytes{}}}
+	b.TypeSemantics = []*irv1.TypeSemantics{
+		{Native: &irv1.QualifiedName{Namespace: "ext", Object: "citext"}, BehavesAs: text},
+		{Native: &irv1.QualifiedName{Namespace: "ext", Object: "blob"}, BehavesAs: bytes},
+		// A type that behaves as no host type needs no codec.
+		{Native: &irv1.QualifiedName{Namespace: "public", Object: "geometry"}},
+	}
 	files, codes := generate(t, b, Options{})
 	if len(codes) != 0 {
 		t.Fatal(codes)
 	}
 	contains(t, files, "dql-dialect.dql.go",
 		`Name: "postgres",`,
+		"Declared: []dql.DeclaredType{\n\t\t{Name: \"ext.blob\", Bytes: true},\n\t\t{Name: \"ext.citext\"},\n\t},",
 		`"23505": dql.ClassUniqueViolation,`,
 		`{Catalog: "shop", Schema: "app", Object: "users", Class: dql.ClassUniqueViolation, Name: "users_pkey"}: {Name: "users_pkey", Kind: dql.ConstraintPrimaryKey},`,
 		`{Catalog: "shop", Schema: "app", Object: "users", Class: dql.ClassNotNullViolation, Name: "email"}: {Name: "email", Kind: dql.ConstraintNotNull, Sensitive: true},`,
@@ -63,6 +71,7 @@ func TestDialectFile(t *testing.T) {
 	p := b.GetCapabilities()
 	p.ConsistencyLevels = []irv1.ConsistencyLevel{irv1.ConsistencyLevel_CONSISTENCY_PRIMARY}
 	p.MaxParams, p.SessionSetup, p.Violations, p.StatementModes = 0, nil, nil, nil
+	b.TypeSemantics = b.TypeSemantics[2:]
 	p.ErrorCodes = append(p.ErrorCodes, &irv1.ErrorCode{Code: "XX000"})
 	t2 := b.GetQueries().GetFragments()
 	t2.Placeholder = irv1.Placeholder_PLACEHOLDER_QUESTION
@@ -72,7 +81,7 @@ func TestDialectFile(t *testing.T) {
 		t.Fatal(codes)
 	}
 	d := files["dql-dialect.dql.go"]
-	for _, absent := range []string{"Replication", "MaxParams", "Setup", "Violations", "XX000", "StatementModes"} {
+	for _, absent := range []string{"Replication", "MaxParams", "Setup", "Violations", "XX000", "StatementModes", "Declared"} {
 		if strings.Contains(d, absent) {
 			t.Errorf("dialect has %s:\n%s", absent, d)
 		}
