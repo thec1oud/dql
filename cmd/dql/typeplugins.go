@@ -10,6 +10,7 @@ import (
 	"github.com/thec1oud/dql/core/types"
 	"github.com/thec1oud/dql/plugin"
 	irv1 "github.com/thec1oud/dql/proto/dql/ir/v1"
+	"github.com/thec1oud/dql/typeplugins/citext"
 )
 
 // CodeTypePluginFailed: a type plugin could not be found, refused the
@@ -17,7 +18,9 @@ import (
 const CodeTypePluginFailed = "type-plugin-failed"
 
 // typePlugins are the shipped type plugins, by name.
-var typePlugins = map[string]func() plugin.Plugin{}
+var typePlugins = map[string]func() plugin.Plugin{
+	citext.Name: func() plugin.Plugin { return citext.New() },
+}
 
 // typeLayer returns the function that runs the type plugins of c, in the
 // order types: lists them, on the assembled catalogs (§8.3), or nil when c
