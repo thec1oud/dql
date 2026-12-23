@@ -365,6 +365,60 @@ emit:
 	}
 }
 
+func TestTypePlugins(t *testing.T) {
+	c, err := Parse([]byte(`
+sources:
+  - plugin: pg-live
+    catalog: shop
+    connection: env:SHOP_DATABASE_URL
+types:
+  - plugin: citext
+  - plugin: postgis
+    path: bin/dql-plugin-postgis
+    srid: 4326
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := []string{fmt.Sprint(c.Types[0].Settings.AsMap()), fmt.Sprint(c.Types[1].Settings.AsMap())}
+	want := []string{"map[plugin:citext]", "map[path:bin/dql-plugin-postgis plugin:postgis srid:4326]"}
+	if !slices.Equal(got, want) || c.Types[1].Path != "bin/dql-plugin-postgis" {
+		t.Errorf("types: %v %+v", got, c.Types)
+	}
+	if ds := c.Validate(); len(ds) != 0 {
+		t.Errorf("unexpected diagnostics: %v", ds)
+	}
+
+	// A shipped type plugin reads no settings of its own.
+	if _, err := Parse([]byte("types:\n  - plugin: citext\n    namespace: ext\n")); err == nil ||
+		!strings.Contains(err.Error(), "line 3: field namespace not found in type config.TypePlugin") {
+		t.Errorf("citext settings: %v", err)
+	}
+
+	c, _ = Parse([]byte(`
+sources:
+  - plugin: pg-live
+    catalog: shop
+    connection: env:SHOP_DATABASE_URL
+types:
+  - path: bin/x
+  - plugin: ../citext
+  - plugin: citext
+  - plugin: citext
+`))
+	var msgs []string
+	for _, d := range c.Validate() {
+		msgs = append(msgs, d.GetCode()+": "+d.GetMessage())
+	}
+	if want := strings.Join([]string{
+		"config-plugin-missing: types[0] names no plugin; set plugin:",
+		`config-plugin-invalid: types[1] names plugin "../citext"; a plugin name holds only lower-case letters, digits and hyphens`,
+		"config-types-duplicate: types[3] lists citext, which types[2] already lists; remove one",
+	}, "\n"); strings.Join(msgs, "\n") != want {
+		t.Errorf("got\n%s", strings.Join(msgs, "\n"))
+	}
+}
+
 func TestQueryFiles(t *testing.T) {
 	dir := t.TempDir()
 	for _, f := range []string{"queries/b.sql", "queries/a.sql", "queries/notes.txt", "more.sql", "queries/dir.sql/x"} {

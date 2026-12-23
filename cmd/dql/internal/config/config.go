@@ -25,6 +25,9 @@ import (
 // Config is dql.yaml.
 type Config struct {
 	Sources []Source `yaml:"sources"`
+	// Type plugins, run in order after the sources, each for every source
+	// and emitter (§8.3).
+	Types []TypePlugin `yaml:"types"`
 	// Annotations by qualified name, such as shop.app.users: { name: user }
 	// (§7.1). Each entry is a mapping node, kept as written so a scalar keeps
 	// its text; ConfigAnnotations turns them into IR annotations.
@@ -178,6 +181,28 @@ func (s Source) setting(name string) string {
 	}
 }
 
+// TypePlugin is one type plugin invocation (§8.3). A shipped type plugin's
+// entry holds only plugin and path; any other plugin's may hold keys of its
+// own, which the plugin validates (ADR 0003).
+type TypePlugin struct {
+	Plugin string `yaml:"plugin"`
+	Path   string `yaml:"path"`
+	// Settings is the whole entry as written, for the plugin request.
+	Settings *structpb.Struct `yaml:"-"`
+}
+
+func (p *TypePlugin) UnmarshalYAML(n *yaml.Node) error {
+	type entry TypePlugin
+	var e entry
+	settings, err := decodeEntry(n, &e, "config.TypePlugin", shippedTypePlugins[entryPlugin(n)])
+	*p = TypePlugin(e)
+	p.Settings = settings
+	return err
+}
+
+// shippedTypePlugins are the type plugins that ship with dql.
+var shippedTypePlugins = map[string]bool{"citext": true}
+
 // Emit is one emitter run, which targets exactly one dialect (§2.4). A
 // shipped emitter's entry holds only the keys below; any other emitter's may
 // hold keys of its own, which its plugin validates (ADR 0003).
@@ -204,7 +229,7 @@ func (e *Emit) UnmarshalYAML(n *yaml.Node) error {
 // shippedEmitters are the emitter plugins that ship with dql.
 var shippedEmitters = map[string]bool{"go": true, "ts": true}
 
-// entryPlugin is the plugin a sources or emit entry names, or "".
+// entryPlugin is the plugin a sources, types or emit entry names, or "".
 func entryPlugin(n *yaml.Node) string {
 	for i := 0; i+1 < len(n.Content); i += 2 {
 		if n.Content[i].Value == "plugin" {
@@ -350,6 +375,19 @@ func (c *Config) Validate() []*irv1.Diagnostic {
 			if s.setting(name) != "" {
 				add("config-setting-unused", "sources[%d] (%s) sets %s, which %s does not read; remove it", i, s.Plugin, name, s.Plugin)
 			}
+		}
+	}
+	listed := map[string]int{}
+	for i, p := range c.Types {
+		switch first, seen := listed[p.Plugin]; {
+		case p.Plugin == "":
+			add("config-plugin-missing", "types[%d] names no plugin; set plugin:", i)
+		case !plugin.ValidName(p.Plugin):
+			add("config-plugin-invalid", "types[%d] names plugin %q; a plugin name holds only lower-case letters, digits and hyphens", i, p.Plugin)
+		case seen:
+			add("config-types-duplicate", "types[%d] lists %s, which types[%d] already lists; remove one", i, p.Plugin, first)
+		default:
+			listed[p.Plugin] = i
 		}
 	}
 	for i, e := range c.Emit {
