@@ -29,6 +29,18 @@ type PoolConfig struct {
 	Setup []string
 	// How statements are sent (§26.4).
 	Mode StatementMode
+	// The types type plugins declared, which a driver that knows types by
+	// name registers before any other (§8.3).
+	Declared []DeclaredType
+}
+
+// DeclaredType is a database type that a type plugin declared and whose
+// values travel as text or as bytes, such as Postgres's citext (§8.3).
+type DeclaredType struct {
+	// The type's name as the dialect qualifies it, such as public.citext.
+	Name string
+	// Its values travel as bytes; otherwise as text.
+	Bytes bool
 }
 
 // Pool is a pool of connections to one server.

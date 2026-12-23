@@ -725,3 +725,69 @@ func TestSimpleErrors(t *testing.T) {
 		t.Error(n, err)
 	}
 }
+
+// §8.3: a type a type plugin declared, which pgx cannot load by name, is
+// registered with the codec of what it travels as, so it, its array type
+// and a domain over it decode, in every statement mode.
+func TestDeclaredTypes(t *testing.T) {
+	ctx := context.Background()
+	dsn := database(t)
+	c, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Exec(ctx, `
+CREATE SCHEMA ext;
+CREATE EXTENSION citext SCHEMA ext;
+CREATE DOMAIN handle AS ext.citext;
+CREATE TABLE person (id int8 PRIMARY KEY, nick ext.citext, nicks ext.citext[], handle handle, raw bytea)`); err != nil {
+		t.Fatal(err)
+	}
+	c.Close(ctx)
+	declared := dialect
+	declared.Declared = []dql.DeclaredType{{Name: "ext.citext"}, {Name: "pg_catalog.bytea", Bytes: true}}
+	for _, m := range []dql.StatementMode{dql.ModePrepare, dql.ModeDescribe, dql.ModeSimple} {
+		e, err := dql.New(ctx, New("handle"), declared, dql.Config{
+			Sources:  map[string]dql.SourceConfig{"main": {Primary: dql.ConnConfig{DSN: dsn, MaxConns: 2}, StatementMode: m}},
+			Catalogs: map[string]string{"shop": "main"},
+		})
+		if err != nil {
+			t.Fatal(m, err)
+		}
+		id := int64(m) + 1
+		s := stmt("INSERT INTO person (id, nick, nicks, handle, raw) VALUES ($1, $2, $3, $4, $5)",
+			id, "Ann "+m.String(), []string{"a", "B"}, "Handle", []byte{1, 2})
+		s.Types = []string{"pg_catalog.int8", "ext.citext", "ext._citext", "public.handle", "pg_catalog.bytea"}
+		s.Writes = true
+		if _, err := dql.Exec(ctx, e, s); err != nil {
+			t.Fatal(m, err)
+		}
+		// citext compares without regard to case, for a value and a list;
+		// its operators are not on the search path, so they are named.
+		q := stmt("SELECT nick, nicks, handle, raw FROM person WHERE nick OPERATOR(ext.=) $1 AND nick OPERATOR(ext.=) ANY($2)",
+			"ANN "+strings.ToUpper(m.String()), []string{"x", "ann " + m.String()})
+		q.Types = []string{"ext.citext", "ext._citext"}
+		for range 2 {
+			row, err := dql.One(ctx, e, q)
+			if err != nil || !reflect.DeepEqual(row, dql.Row{"Ann " + m.String(), []any{"a", "B"}, "Handle", []byte{1, 2}}) {
+				t.Fatalf("%s: row %#v, %v", m, row, err)
+			}
+		}
+		e.Close()
+	}
+
+	for _, c := range []struct{ name, want string }{
+		{"public.nope", "dqlpgx: no type public.nope"},
+		{"a.b.c.d", "improper qualified name"},
+	} {
+		bad := dialect
+		bad.Declared = []dql.DeclaredType{{Name: c.name}}
+		_, err := dql.New(ctx, New(), bad, dql.Config{
+			Sources:  map[string]dql.SourceConfig{"main": {Primary: dql.ConnConfig{DSN: dsn, MaxConns: 1}}},
+			Catalogs: map[string]string{"shop": "main"},
+		})
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: %v, want %q", c.name, err, c.want)
+		}
+	}
+}

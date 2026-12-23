@@ -112,6 +112,24 @@ func TestNew(t *testing.T) {
 	}
 }
 
+// §8.3: every pool learns the types type plugins declared.
+func TestDeclaredTypes(t *testing.T) {
+	d := &fakeDriver{handle: rows()}
+	dialect := replicated()
+	dialect.Declared = []DeclaredType{{Name: "public.citext"}, {Name: "public.blob", Bytes: true}}
+	src := SourceConfig{Primary: ConnConfig{DSN: "p", MaxConns: 1}, Replicas: []ConnConfig{{DSN: "r", MaxConns: 1}}}
+	e, err := New(context.Background(), d, dialect, Config{Sources: map[string]SourceConfig{"main": src}}, WithTrackInterval(time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.Close()
+	for _, p := range d.pools {
+		if !reflect.DeepEqual(p.cfg.Declared, dialect.Declared) {
+			t.Errorf("pool %s declared %v", p.cfg.DSN, p.cfg.Declared)
+		}
+	}
+}
+
 // §26.4: each source chooses a statement mode the dialect supports; its
 // primary and replicas are opened in it.
 func TestStatementModes(t *testing.T) {
