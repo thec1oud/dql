@@ -128,6 +128,7 @@ func generate(args []string, stderr io.Writer) int {
 		DefaultCatalog:         c.DefaultCatalog,
 		OpaqueMapped:           opaqueMapped(c),
 		OpaqueFallback:         c.OpaqueFallback,
+		TypePlugins:            typeLayer(ctx, c),
 	})
 	printDiagnostics(stderr, ds)
 	if b == nil {

@@ -9,9 +9,15 @@ import (
 	irv1 "github.com/thec1oud/dql/proto/dql/ir/v1"
 )
 
-// CodeOperatorUnknown: operators: allow-approximate in dql.yaml names an
-// operator the catalog does not have.
-const CodeOperatorUnknown = "operator-unknown"
+// Diagnostic codes of Resolve.
+const (
+	// CodeOperatorUnknown: operators: allow-approximate in dql.yaml names an
+	// operator the catalog does not have.
+	CodeOperatorUnknown = "operator-unknown"
+	// CodeTypePluginOperatorInvalid: a type plugin's declaration lists an
+	// operator that is no core operator, or one its type cannot take (§8.3).
+	CodeTypePluginOperatorInvalid = "type-plugin-operator-invalid"
+)
 
 // Options are the operators: settings of dql.yaml.
 type Options struct {
@@ -33,10 +39,12 @@ func Resolve(b *irv1.Bundle, opts Options) []*irv1.Diagnostic {
 				"operators: allow-approximate names %q, which is no operator of the catalog (§9.1)", name))
 		}
 	}
+	r := resolver{ix: types.NewIndex(b), support: map[string]*irv1.OperatorSupport{}}
+	ds = append(ds, r.checkDeclared(b)...)
 	if len(ds) > 0 {
+		diagnostics.Sort(ds)
 		return ds
 	}
-	r := resolver{ix: types.NewIndex(b), support: map[string]*irv1.OperatorSupport{}}
 	for _, s := range b.GetCapabilities().GetOperators() {
 		r.support[s.GetName()] = s
 	}
@@ -52,6 +60,36 @@ func Resolve(b *irv1.Bundle, opts Options) []*irv1.Diagnostic {
 	return nil
 }
 
+// checkDeclared checks the operators each type plugin declaration lists:
+// each must be a core operator whose first operand a value of the declared
+// type fits (§8.3, §9.1). Operators of type plugins are not in v1.
+func (r *resolver) checkDeclared(b *irv1.Bundle) []*irv1.Diagnostic {
+	var ds []*irv1.Diagnostic
+	for _, s := range b.GetTypeSemantics() {
+		t := &irv1.Type{Kind: &irv1.Type_Opaque{Opaque: &irv1.Opaque{BehavesAs: s.GetBehavesAs()}}, Native: &irv1.NativeType{Name: s.GetNative()}}
+		for _, name := range s.GetOperators() {
+			i := slices.IndexFunc(b.GetOperators(), func(o *irv1.Operator) bool { return o.GetName() == name })
+			var op *irv1.Operator
+			if i >= 0 {
+				op = b.GetOperators()[i]
+			}
+			args := op.GetSignature().GetArgs()
+			var why string
+			switch {
+			case op.GetOrigin().GetKind() != irv1.OperatorOriginKind_OPERATOR_ORIGIN_KIND_CORE:
+				why = "which is no core operator; a type plugin lists core operators only (§9.1)"
+			case len(args) == 0 || !r.fits(op, args[0], t, true):
+				why = "which its type cannot take: the operator's requirements or operand types do not hold for it"
+			default:
+				continue
+			}
+			ds = append(ds, diagnostics.Errorf(CodeTypePluginOperatorInvalid, nil,
+				"type plugin %s declares %s with operator %s, %s", s.GetPlugin(), diagnostics.Name(s.GetNative()), name, why))
+		}
+	}
+	return ds
+}
+
 type resolver struct {
 	ix      *types.Index
 	support map[string]*irv1.OperatorSupport
@@ -60,8 +98,14 @@ type resolver struct {
 // column returns the operators col supports, sorted by name.
 func (r *resolver) column(ops []*irv1.Operator, col *irv1.Column, approximate []string) []*irv1.ColumnOperator {
 	t, coll := r.underlying(col.GetType(), col.GetCollation())
+	decl := r.ix.Semantics(t)
 	var out []*irv1.ColumnOperator
 	for _, op := range ops {
+		// A declared type takes only the operators its declaration lists,
+		// and the null tests (§8.3).
+		if decl != nil && !nullTest(op) && !slices.Contains(decl.GetOperators(), op.GetName()) {
+			continue
+		}
 		args := op.GetSignature().GetArgs()
 		if len(args) == 0 || !r.fits(op, args[0], t, col.GetNullable()) {
 			continue
@@ -88,7 +132,7 @@ func (r *resolver) fits(op *irv1.Operator, a *irv1.OperandType, t *irv1.Type, nu
 		}
 		return true
 	case *irv1.OperandType_Type:
-		return textual(k.Type) && textual(t)
+		return textual(k.Type) && textual(behavesAs(t))
 	case *irv1.OperandType_Array:
 		e, _ := r.underlying(t.GetArray().GetElement(), nil)
 		return t.GetArray() != nil && r.fits(op, k.Array, e, false)
@@ -127,8 +171,9 @@ func (r *resolver) underlying(t *irv1.Type, coll *irv1.Collation) (*irv1.Type, *
 }
 
 // meets reports whether type t meets requirement req
-// (plans/operator-catalog-proposal.md §2). An opaque type meets none until
-// type plugins declare its semantics (§8.3).
+// (plans/operator-catalog-proposal.md §2). An opaque type meets none unless
+// a type plugin declared it: then comparable and orderable are as declared,
+// and numeric and json follow what it behaves as (§8.3).
 func (r *resolver) meets(t *irv1.Type, req string) bool {
 	switch req {
 	case Comparable:
@@ -136,18 +181,35 @@ func (r *resolver) meets(t *irv1.Type, req string) bool {
 	case Orderable:
 		return r.orderable(t)
 	case Numeric:
-		return numeric(t)
+		return numeric(behavesAs(t))
 	case JSON:
+		t = behavesAs(t)
 		return t.GetJson() != nil || t.GetJsonb() != nil
 	}
 	return false
 }
 
+// behavesAs returns what a declared opaque type behaves as, else t.
+func behavesAs(t *irv1.Type) *irv1.Type {
+	if b := t.GetOpaque().GetBehavesAs(); b != nil {
+		return b
+	}
+	return t
+}
+
+// nullTest reports whether op is a null test: an operator whose only
+// requirement is a nullable operand.
+func nullTest(op *irv1.Operator) bool {
+	return slices.Equal(op.GetRequires(), []string{Nullable})
+}
+
 func (r *resolver) comparable(t *irv1.Type) bool {
 	t, _ = r.underlying(t, nil)
 	switch k := t.GetKind().(type) {
-	case nil, *irv1.Type_Json, *irv1.Type_Xml, *irv1.Type_Opaque:
+	case nil, *irv1.Type_Json, *irv1.Type_Xml:
 		return false
+	case *irv1.Type_Opaque:
+		return r.ix.Semantics(t).GetComparable()
 	case *irv1.Type_Array:
 		return r.comparable(k.Array.GetElement())
 	case *irv1.Type_Range:
@@ -166,6 +228,8 @@ func (r *resolver) comparable(t *irv1.Type) bool {
 
 func (r *resolver) orderable(t *irv1.Type) bool {
 	switch k := t.GetKind().(type) {
+	case *irv1.Type_Opaque:
+		return r.ix.Semantics(t).GetOrderable()
 	case *irv1.Type_Named:
 		return r.ix.Enum(k.Named.GetEnum()) != nil
 	case *irv1.Type_Int8, *irv1.Type_Int16, *irv1.Type_Int32, *irv1.Type_Int64,

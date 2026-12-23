@@ -31,12 +31,19 @@ var fallbacks = map[string]irv1.OpaqueFallback{
 // whose base is opaque are affected too. Any other fallback value counts as
 // unset; config validation rejects it (config-opaque-fallback-invalid).
 //
+// A type plugin's declaration maps a type whose behaves_as gives its host
+// type: text, char, varchar or bytes (Hostable). ApplySemantics must run
+// first.
+//
 // Where the fallback applies, CheckOpaque records it on the opaque type
 // itself, so emitters know the host type without reading project config;
 // the native type stays as it is.
 func CheckOpaque(b *irv1.Bundle, mapped []*irv1.QualifiedName, fallback string) []*irv1.Diagnostic {
 	ix := NewIndex(b)
 	isMapped := func(n *irv1.QualifiedName) bool {
+		if s := ix.semantics[keyOf(n)]; s != nil && Hostable(s.GetBehavesAs()) {
+			return true
+		}
 		return slices.ContainsFunc(mapped, func(m *irv1.QualifiedName) bool {
 			return m.GetNamespace() == n.GetNamespace() && m.GetObject() == n.GetObject()
 		})

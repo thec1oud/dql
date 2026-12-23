@@ -677,6 +677,51 @@ func TestTypeAndConstraintChecks(t *testing.T) {
 	}
 }
 
+// §8.3: the type plugins run after the type checks, before the opaque
+// check, and their declarations map what they declare.
+func TestTypePlugins(t *testing.T) {
+	citext := &irv1.TypeSemantics{Native: &irv1.QualifiedName{Namespace: "public", Object: "citext"},
+		BehavesAs: tText(), Comparable: true, Operators: []string{"eq"}}
+	tb := table("t", col("x?", tOpaque("public", "citext")))
+	ran := 0
+	opts := Options{TypePlugins: func(b *irv1.Bundle) ([]types.Declared, []*irv1.Diagnostic) {
+		ran++
+		if len(b.GetCatalogs()) != 1 {
+			t.Errorf("the plugins see the assembled catalogs: %v", b)
+		}
+		return []types.Declared{{Plugin: "citext", Version: "1.0.0", Semantics: []*irv1.TypeSemantics{citext}}}, nil
+	}}
+	b := assembleOK(t, opts, output(postgres, small("shop", "app", tb)))
+	if ran != 1 || len(b.GetTypeSemantics()) != 1 || b.GetTypeSemantics()[0].GetPlugin() != "citext" {
+		t.Errorf("type semantics = %v", b.GetTypeSemantics())
+	}
+	if !slices.Equal(b.GetRequiredFeatures(), []string{types.FeatureOpaqueTypes, types.FeatureTypePlugins}) {
+		t.Errorf("required features = %v", b.GetRequiredFeatures())
+	}
+
+	// A plugin's failure fails assembly, and its declarations are not applied.
+	opts.TypePlugins = func(b *irv1.Bundle) ([]types.Declared, []*irv1.Diagnostic) {
+		return nil, []*irv1.Diagnostic{{Severity: irv1.Severity_SEVERITY_ERROR, Code: "type-plugin-failed"}}
+	}
+	wantLines(t, assembleFails(t, opts, output(postgres, small("shop", "app", tb))),
+		"ERROR type-plugin-failed ",
+		"ERROR type-opaque-unmapped shop.app.t.x")
+	// A refused declaration fails assembly.
+	opts.TypePlugins = func(b *irv1.Bundle) ([]types.Declared, []*irv1.Diagnostic) {
+		return []types.Declared{{Plugin: "p", Semantics: []*irv1.TypeSemantics{{Native: citext.GetNative()}}}}, nil
+	}
+	wantLines(t, assembleFails(t, opts, output(postgres, small("shop", "app", tb))),
+		"ERROR type-plugin-behaves-as-invalid ",
+		"ERROR type-opaque-unmapped shop.app.t.x")
+	// Type plugins do not run on catalogs that already failed their checks.
+	ran = 0
+	opts.TypePlugins = func(b *irv1.Bundle) ([]types.Declared, []*irv1.Diagnostic) { ran++; return nil, nil }
+	assembleFails(t, opts, output(postgres, small("shop", "app", table("t", col("y", tDomain(qn("shop", "app", "nowhere")))))))
+	if ran != 0 {
+		t.Error("type plugins ran on failed catalogs")
+	}
+}
+
 // §3.2 rule 2: what the core sorts besides core/facts' lists.
 func TestSorting(t *testing.T) {
 	c := small("shop", "app", items())

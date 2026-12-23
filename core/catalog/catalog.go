@@ -57,9 +57,12 @@ type Options struct {
 	// DefaultCatalog is the project's default-catalog setting: the catalog
 	// whose objects get no catalog prefix when the bundle has several (§4.3).
 	DefaultCatalog string
-	// OpaqueMapped lists the native types that type plugins and emitter
-	// config map (§8.3).
+	// OpaqueMapped lists the native types that emitter config maps (§8.3).
 	OpaqueMapped []*irv1.QualifiedName
+	// TypePlugins runs the type plugins on the assembled catalogs and
+	// returns what each declared, with the diagnostics of running them
+	// (§8.3). Nil runs none.
+	TypePlugins func(*irv1.Bundle) ([]types.Declared, []*irv1.Diagnostic)
 	// OpaqueFallback is the project's opaque-fallback setting: "", "string"
 	// or "bytes" (§8.3).
 	OpaqueFallback string
@@ -127,8 +130,10 @@ const (
 //  7. derives keys, logical keys, relations and overload names with
 //     core/facts, unless an annotation failed its check, since those
 //     derivations read the annotations;
-//  8. checks types, opaque mappings and constraints (§8, §10), and sets the
-//     version, dialect and required features (§3.3).
+//  8. checks types (§8), then runs the type plugins and applies their
+//     declarations (§8.3) unless something failed, then checks opaque
+//     mappings and constraints (§8, §10), and sets the version, dialect and
+//     required features (§3.3).
 func Assemble(inputs []SourceOutput, opts Options) (*irv1.Bundle, []*irv1.Diagnostic) {
 	a := &assembler{opts: opts}
 	dialect, cats, config := a.merge(inputs)
@@ -153,6 +158,13 @@ func Assemble(inputs []SourceOutput, opts Options) (*irv1.Bundle, []*irv1.Diagno
 		})...)
 	}
 	a.add(types.Check(b)...)
+	if opts.TypePlugins != nil && !failed(a.diags) {
+		declared, ds := opts.TypePlugins(b)
+		a.add(ds...)
+		if !failed(ds) {
+			a.add(types.ApplySemantics(b, declared)...)
+		}
+	}
 	a.add(types.CheckOpaque(b, opts.OpaqueMapped, opts.OpaqueFallback)...)
 	a.add(constraints.Check(b)...)
 	ds := a.finish()

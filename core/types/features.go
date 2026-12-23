@@ -10,6 +10,7 @@ import (
 const (
 	FeatureCrossCatalog = "cross-catalog"
 	FeatureOpaqueTypes  = "opaque-types"
+	FeatureTypePlugins  = "type-plugins"
 	FeatureWeakTypes    = "weak-types"
 )
 
@@ -18,6 +19,8 @@ const (
 //
 //   - opaque-types when an opaque type appears anywhere, nested types included;
 //   - weak-types when a weak type appears anywhere;
+//   - type-plugins when a type plugin's declaration completes an opaque
+//     type (§8.3);
 //   - cross-catalog when a reference crosses catalogs (§5.2): a relation, a
 //     foreign key, a view dependency or a named type reference.
 //
@@ -41,6 +44,9 @@ func RequiredFeatures(b *irv1.Bundle) []string {
 	})
 	if crossCatalogRefs(b) {
 		used[FeatureCrossCatalog] = true
+	}
+	if len(b.GetTypeSemantics()) > 0 {
+		used[FeatureTypePlugins] = true
 	}
 	var out []string
 	for f := range used {

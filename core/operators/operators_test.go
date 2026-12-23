@@ -342,3 +342,82 @@ func TestAdd(t *testing.T) {
 		}
 	}
 }
+
+// citext declares §8.3's citext semantics, and the type is stamped as the
+// core stamps it.
+func citext() (*irv1.TypeSemantics, *irv1.Type) {
+	n := &irv1.QualifiedName{Namespace: "public", Object: "citext"}
+	s := &irv1.TypeSemantics{Native: n, BehavesAs: ty("text"), Comparable: true, Orderable: true,
+		Operators: []string{"eq", "ge", "gt", "in", "le", "like", "lt", "ne"}, Plugin: "citext"}
+	return s, &irv1.Type{Kind: &irv1.Type_Opaque{Opaque: &irv1.Opaque{BehavesAs: ty("text")}}, Native: &irv1.NativeType{Name: n}}
+}
+
+// declared returns an opaque type public.<name> declared to behave as
+// behavesAs, with the given flags and operators.
+func declared(name string, behavesAs *irv1.Type, comparable, orderable bool, ops ...string) (*irv1.TypeSemantics, *irv1.Type) {
+	n := &irv1.QualifiedName{Namespace: "public", Object: name}
+	s := &irv1.TypeSemantics{Native: n, BehavesAs: behavesAs, Comparable: comparable, Orderable: orderable, Operators: ops, Plugin: "p"}
+	return s, &irv1.Type{Kind: &irv1.Type_Opaque{Opaque: &irv1.Opaque{BehavesAs: behavesAs}}, Native: &irv1.NativeType{Name: n}}
+}
+
+func TestResolveDeclared(t *testing.T) {
+	ci, tCI := citext()
+	num, tNum := declared("money2", ty("int64"), true, false, "add", "eq")
+	doc, tDoc := declared("doc2", ty("jsonb"), false, false, "json_get")
+	tests := []struct {
+		name string
+		col  *irv1.Column
+		want string
+	}{
+		// Only the listed operators: no ilike, starts_with or contains.
+		{"citext", col("c", tCI), "eq ge gt in le like lt ne"},
+		{"nullable citext", &irv1.Column{Type: tCI, Nullable: true}, "eq ge gt in is_not_null is_null le like lt ne"},
+		{"array of citext", col("c", arrayOf(tCI)), arrayOp},
+		{"range of citext", col("c", rangeOf(tCI)), "any eq in is_distinct_from ne range_contains range_overlaps"},
+		{"numeric", col("c", tNum), "add eq"},
+		{"json", col("c", tDoc), "json_get"},
+		{"undeclared", col("c", &irv1.Type{Kind: &irv1.Type_Opaque{Opaque: &irv1.Opaque{}}, Native: &irv1.NativeType{Name: qn("other")}}), ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			b := bundle(every(), tt.col)
+			b.TypeSemantics = []*irv1.TypeSemantics{doc, num, ci}
+			if ds := operators.Resolve(b, operators.Options{}); ds != nil {
+				t.Fatal(ds)
+			}
+			if got := names(tt.col); got != tt.want {
+				t.Errorf("operators\n got %s\nwant %s", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestResolveDeclaredOperators(t *testing.T) {
+	_, tCI := citext()
+	column := col("c", tCI)
+	b := bundle(every(), column)
+	plugin := &irv1.Operator{Name: "postgis.intersects", Signature: &irv1.Signature{Args: []*irv1.OperandType{{Kind: &irv1.OperandType_Var{Var: "T"}}}},
+		Origin: &irv1.OperatorOrigin{Kind: irv1.OperatorOriginKind_OPERATOR_ORIGIN_KIND_TYPE_PLUGIN, Plugin: "postgis"}}
+	empty := &irv1.Operator{Name: "empty", Origin: &irv1.OperatorOrigin{Kind: irv1.OperatorOriginKind_OPERATOR_ORIGIN_KIND_CORE}}
+	b.Operators = append(b.Operators, plugin, empty)
+	s, _ := declared("citext", ty("text"), true, false, "eq", "lt", "add", "fuzzy", "postgis.intersects", "empty", "like")
+	b.TypeSemantics = []*irv1.TypeSemantics{s}
+	ds := operators.Resolve(b, operators.Options{})
+	var got []string
+	for _, d := range ds {
+		got = append(got, d.GetCode()+": "+d.GetMessage())
+	}
+	want := []string{
+		"type-plugin-operator-invalid: type plugin p declares public.citext with operator add, which its type cannot take: the operator's requirements or operand types do not hold for it",
+		"type-plugin-operator-invalid: type plugin p declares public.citext with operator empty, which its type cannot take: the operator's requirements or operand types do not hold for it",
+		"type-plugin-operator-invalid: type plugin p declares public.citext with operator fuzzy, which is no core operator; a type plugin lists core operators only (§9.1)",
+		"type-plugin-operator-invalid: type plugin p declares public.citext with operator lt, which its type cannot take: the operator's requirements or operand types do not hold for it",
+		"type-plugin-operator-invalid: type plugin p declares public.citext with operator postgis.intersects, which is no core operator; a type plugin lists core operators only (§9.1)",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("diagnostics:\n%s", strings.Join(got, "\n"))
+	}
+	if column.GetOperators() != nil {
+		t.Error("Resolve set operators despite an error")
+	}
+}
