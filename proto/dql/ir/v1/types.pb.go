@@ -1504,7 +1504,11 @@ type Opaque struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The project's opaque-fallback, set by the core when neither a type plugin
 	// nor emitter config maps the type. The native type is kept.
-	Fallback      OpaqueFallback `protobuf:"varint,1,opt,name=fallback,proto3,enum=dql.ir.v1.OpaqueFallback" json:"fallback,omitempty"`
+	Fallback OpaqueFallback `protobuf:"varint,1,opt,name=fallback,proto3,enum=dql.ir.v1.OpaqueFallback" json:"fallback,omitempty"`
+	// What a type plugin declared the native type behaves as, stamped by the
+	// core on every occurrence of a declared type, as it stamps fallback
+	// (§8.3). Part of the type-plugins feature.
+	BehavesAs     *Type `protobuf:"bytes,2,opt,name=behaves_as,json=behavesAs,proto3" json:"behaves_as,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1544,6 +1548,13 @@ func (x *Opaque) GetFallback() OpaqueFallback {
 		return x.Fallback
 	}
 	return OpaqueFallback_OPAQUE_FALLBACK_UNSPECIFIED
+}
+
+func (x *Opaque) GetBehavesAs() *Type {
+	if x != nil {
+		return x.BehavesAs
+	}
+	return nil
 }
 
 // A column that can hold any storage class (§8.10).
@@ -1848,9 +1859,11 @@ const file_dql_ir_v1_types_proto_rawDesc = "" +
 	"\x04enum\x18\x01 \x01(\v2\x18.dql.ir.v1.QualifiedNameH\x00R\x04enum\x122\n" +
 	"\x06domain\x18\x02 \x01(\v2\x18.dql.ir.v1.QualifiedNameH\x00R\x06domain\x128\n" +
 	"\tcomposite\x18\x03 \x01(\v2\x18.dql.ir.v1.QualifiedNameH\x00R\tcompositeB\x06\n" +
-	"\x04kind\"?\n" +
+	"\x04kind\"o\n" +
 	"\x06Opaque\x125\n" +
-	"\bfallback\x18\x01 \x01(\x0e2\x19.dql.ir.v1.OpaqueFallbackR\bfallback\"u\n" +
+	"\bfallback\x18\x01 \x01(\x0e2\x19.dql.ir.v1.OpaqueFallbackR\bfallback\x12.\n" +
+	"\n" +
+	"behaves_as\x18\x02 \x01(\v2\x0f.dql.ir.v1.TypeR\tbehavesAs\"u\n" +
 	"\x04Weak\x12+\n" +
 	"\baffinity\x18\x01 \x01(\v2\x0f.dql.ir.v1.TypeR\baffinity\x12@\n" +
 	"\x0fstorage_classes\x18\x02 \x03(\x0e2\x17.dql.ir.v1.StorageClassR\x0estorageClasses\"\xac\x01\n" +
@@ -1968,15 +1981,16 @@ var file_dql_ir_v1_types_proto_depIdxs = []int32{
 	20, // 46: dql.ir.v1.NamedRef.domain:type_name -> dql.ir.v1.QualifiedName
 	20, // 47: dql.ir.v1.NamedRef.composite:type_name -> dql.ir.v1.QualifiedName
 	1,  // 48: dql.ir.v1.Opaque.fallback:type_name -> dql.ir.v1.OpaqueFallback
-	3,  // 49: dql.ir.v1.Weak.affinity:type_name -> dql.ir.v1.Type
-	2,  // 50: dql.ir.v1.Weak.storage_classes:type_name -> dql.ir.v1.StorageClass
-	20, // 51: dql.ir.v1.NativeType.name:type_name -> dql.ir.v1.QualifiedName
-	19, // 52: dql.ir.v1.NativeType.modifiers:type_name -> dql.ir.v1.TypeModifier
-	53, // [53:53] is the sub-list for method output_type
-	53, // [53:53] is the sub-list for method input_type
-	53, // [53:53] is the sub-list for extension type_name
-	53, // [53:53] is the sub-list for extension extendee
-	0,  // [0:53] is the sub-list for field type_name
+	3,  // 49: dql.ir.v1.Opaque.behaves_as:type_name -> dql.ir.v1.Type
+	3,  // 50: dql.ir.v1.Weak.affinity:type_name -> dql.ir.v1.Type
+	2,  // 51: dql.ir.v1.Weak.storage_classes:type_name -> dql.ir.v1.StorageClass
+	20, // 52: dql.ir.v1.NativeType.name:type_name -> dql.ir.v1.QualifiedName
+	19, // 53: dql.ir.v1.NativeType.modifiers:type_name -> dql.ir.v1.TypeModifier
+	54, // [54:54] is the sub-list for method output_type
+	54, // [54:54] is the sub-list for method input_type
+	54, // [54:54] is the sub-list for extension type_name
+	54, // [54:54] is the sub-list for extension extendee
+	0,  // [0:54] is the sub-list for field type_name
 }
 
 func init() { file_dql_ir_v1_types_proto_init() }

@@ -136,6 +136,10 @@ message Opaque {
   // The project's opaque-fallback, set by the core when neither a type plugin
   // nor emitter config maps the type. The native type is kept.
   OpaqueFallback fallback = 1;
+  // What a type plugin declared the native type behaves as, stamped by the
+  // core on every occurrence of a declared type, as it stamps fallback
+  // (§8.3). Part of the type-plugins feature.
+  Type behaves_as = 2;
 }
 
 // The host type an unmapped opaque type falls back to (§8.3).
