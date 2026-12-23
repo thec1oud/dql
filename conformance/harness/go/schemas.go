@@ -111,6 +111,7 @@ var Schemas = map[string]Schema{
 		Tables: map[string]any{
 			"tenants": variantdb.Tenants, "users": variantdb.Users, "profiles": variantdb.Profiles,
 			"posts": variantdb.Posts, "tags": variantdb.Tags, "post_tags": variantdb.PostTags,
+			"members": variantdb.Members,
 		},
 		Changes: []any{
 			variantdb.PostAuthorCreate, variantdb.PostAuthorLink, variantdb.PostAuthorUpdate,
@@ -158,13 +159,18 @@ var Schemas = map[string]Schema{
 			variantdb.UserDraftNested{}, variantdb.UserDraftNests{}, variantdb.UserFull{}, variantdb.UserFullNested{},
 			variantdb.UserFullNests{}, variantdb.UserKey{}, variantdb.UserPartial{}, variantdb.UserPartialNested{},
 			variantdb.UserPartialNests{}, variantdb.UserScope{}, variantdb.UserSummary{}, variantdb.UserSummaryNamed{}, variantdb.PostWithTags{},
+			variantdb.MemberDraft{}, variantdb.MemberDraftNested{}, variantdb.MemberDraftNests{}, variantdb.MemberFull{},
+			variantdb.MemberFullNested{}, variantdb.MemberFullNests{}, variantdb.MemberKey{}, variantdb.MemberPartial{},
+			variantdb.MemberPartialNested{}, variantdb.MemberPartialNests{},
 		},
 		Funcs: map[string]any{
 			"merge_post_by_key": variantdb.MergePostByKey, "merge_post_tag_by_key": variantdb.MergePostTagByKey,
 			"merge_profile_by_key": variantdb.MergeProfileByKey, "merge_tag_by_key": variantdb.MergeTagByKey,
 			"merge_tenant_by_key": variantdb.MergeTenantByKey, "merge_user_by_key": variantdb.MergeUserByKey,
+			"merge_member_by_key": variantdb.MergeMemberByKey,
 		},
 		Selects: map[string]any{
+			"member_full":         variantdb.Select[variantdb.MemberFull, variantdb.MembersTable],
 			"post_full":           variantdb.Select[variantdb.PostFull, variantdb.PostsTable],
 			"post_tag_full":       variantdb.Select[variantdb.PostTagFull, variantdb.PostTagsTable],
 			"profile_full":        variantdb.Select[variantdb.ProfileFull, variantdb.ProfilesTable],
@@ -186,7 +192,7 @@ var Matrix = map[string]map[string]Schema{
 // postgresFeatures are the features Postgres's schemas hold: every one a
 // scenario requires but tinyint-bool, a MySQL type, and params-32766 and
 // params-2100, SQLite's and SQL Server's parameter limits.
-var postgresFeatures = []string{"arrays", "composites", "deadlock", "lock-timeout", "named-foreign-keys", "params-65535", "pattern-checks", "regex-match", "replica", "replica-read-your-writes", "returning", "serialization-failure", "settable-identity", "stall"}
+var postgresFeatures = []string{"arrays", "citext", "composites", "deadlock", "lock-timeout", "named-foreign-keys", "params-65535", "pattern-checks", "regex-match", "replica", "replica-read-your-writes", "returning", "serialization-failure", "settable-identity", "stall"}
 
 // opener opens a schema's handle, made by newDB on the executor newExec
 // makes: on the database at dsn with its replicas, at most maxConns

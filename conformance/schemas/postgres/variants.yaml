@@ -1,7 +1,8 @@
 # The running example's dql.yaml (§1.3) with the design record's variants of
 # it: posts.deleted_at is soft-delete (§21.3), posts.labels has non-null
 # elements (§8.6), the custom shapes of §14.8, rename, a Partial-derived
-# shape for Patch<Shape>, and email_invite, whose bound field has a check.
+# shape for Patch<Shape>, email_invite, whose bound field has a check, and
+# members, whose citext columns the citext type plugin declares (§8.3).
 # Its Go package is
 # conformance/harness/go/testdata/variantdb, and its TypeScript package
 # conformance/harness/ts/variantdb.
@@ -12,6 +13,9 @@ sources:
     namespaces: [app]
     default-namespace: app
 
+types:
+  - plugin: citext
+
 annotations:
   shop.app.tenants:         { name: tenant }
   shop.app.users:           { name: user }
@@ -20,6 +24,7 @@ annotations:
   shop.app.tags:            { name: tag }
   shop.app.post_tags:       { name: post_tag }
   shop.app.published_posts: { name: published_post }
+  shop.app.members:         { name: member }
   shop.app.profiles.profiles_user_id_fkey: { inverse-name: profile }
   shop.app.posts.posts_author_id_fkey:     { collection-policy: replace, removal: delete }
   shop.app.posts.deleted_at: { soft-delete }
