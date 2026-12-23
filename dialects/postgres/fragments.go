@@ -30,6 +30,7 @@ func Fragments(b *irv1.Bundle, p *irv1.CapabilityProfile) *irv1.FragmentTable {
 		}
 	}
 	f.collect(b.GetCatalogs())
+	f.declare(b, p)
 	for _, t := range f.tables {
 		f.table(t)
 	}
@@ -85,6 +86,103 @@ type fragments struct {
 	tables []*table
 	// Tables by qualified name.
 	byName map[string]*table
+	// domains by qualified name, and the namespace of each type a type
+	// plugin declared outside pg_catalog, by qualified name.
+	domains  map[string]*irv1.Domain
+	declared map[string]string
+	// operators are the profile's operators.
+	operators []string
+}
+
+// qualifiedOperators are the templates of the operators a declared type's
+// operators are written in, with %[1]s its namespace: Postgres finds an
+// operator through the search path, so one of a type outside pg_catalog is
+// named by its schema, else an unqualified one falls back to the operator
+// of a type it casts to, such as text's for citext (§8.3).
+var qualifiedOperators = map[string]string{
+	"eq":          "{0} OPERATOR(%[1]s.=) {1}",
+	"ne":          "{0} OPERATOR(%[1]s.<>) {1}",
+	"lt":          "{0} OPERATOR(%[1]s.<) {1}",
+	"le":          "{0} OPERATOR(%[1]s.<=) {1}",
+	"gt":          "{0} OPERATOR(%[1]s.>) {1}",
+	"ge":          "{0} OPERATOR(%[1]s.>=) {1}",
+	"in":          "{0} OPERATOR(%[1]s.=) ANY({1})",
+	"any":         "{0} OPERATOR(%[1]s.=) ANY({1})",
+	"like":        "{0} OPERATOR(%[1]s.~~) {1}",
+	"ilike":       "{0} OPERATOR(%[1]s.~~*) {1}",
+	"regex_match": "{0} OPERATOR(%[1]s.~) {1}",
+}
+
+// qualifiedArrayOperators are those of an array of a declared type that
+// compare its elements by name.
+var qualifiedArrayOperators = map[string]string{
+	"array_contains": "{1} OPERATOR(%[1]s.=) ANY({0})",
+}
+
+// declare gathers the domains and the declared types outside pg_catalog.
+func (f *fragments) declare(b *irv1.Bundle, p *irv1.CapabilityProfile) {
+	f.domains, f.declared = map[string]*irv1.Domain{}, map[string]string{}
+	for _, cat := range b.GetCatalogs() {
+		for _, ns := range cat.GetNamespaces() {
+			for _, d := range ns.GetDomains() {
+				f.domains[diagnostics.Name(&irv1.QualifiedName{Catalog: cat.GetName().GetStored(), Namespace: ns.GetName().GetStored(), Object: d.GetName().GetStored()})] = d
+			}
+		}
+	}
+	for _, s := range b.GetTypeSemantics() {
+		if n := s.GetNative(); n.GetNamespace() != "pg_catalog" {
+			f.declared[n.GetNamespace()+"."+n.GetObject()] = n.GetNamespace()
+		}
+	}
+	for _, s := range p.GetOperators() {
+		f.operators = append(f.operators, s.GetName())
+	}
+}
+
+// declaredOf returns the namespace of the declared type t is, through
+// domains, and whether t is an array of it; "" when it is none.
+func (f *fragments) declaredOf(t *irv1.Type) (string, bool) {
+	array := false
+	for seen := map[*irv1.Domain]bool{}; ; {
+		if a := t.GetArray(); a != nil && !array {
+			t, array = a.GetElement(), true
+			continue
+		}
+		q := t.GetNamed().GetDomain()
+		if q == nil {
+			break
+		}
+		d := f.domains[diagnostics.Name(q)]
+		if d == nil || seen[d] {
+			break
+		}
+		seen[d] = true
+		t = d.GetBase()
+	}
+	if t.GetOpaque() == nil {
+		return "", false
+	}
+	n := t.GetNative().GetName()
+	return f.declared[n.GetNamespace()+"."+n.GetObject()], array
+}
+
+// declaredOperators adds, for a column of a declared type or an array of
+// one, its operators written with the type's namespace, which take the
+// place of the operators' own fragments (§8.3).
+func (f *fragments) declaredOperators(tb *table, c *irv1.Column) {
+	ns, array := f.declaredOf(c.GetType())
+	if ns == "" {
+		return
+	}
+	templates := qualifiedOperators
+	if array {
+		templates = qualifiedArrayOperators
+	}
+	for _, op := range f.operators {
+		if t, ok := templates[op]; ok {
+			f.add("op."+op+"."+tb.id+"."+c.GetName().GetStored(), fmt.Sprintf(t, quote(ns)))
+		}
+	}
 }
 
 // table is one table, view or materialized view with what its fragments
@@ -189,6 +287,7 @@ func (f *fragments) table(tb *table) {
 	self := false
 	for _, c := range tb.t.GetColumns() {
 		f.add("col."+tb.id+"."+c.GetName().GetStored(), tb.alias+"."+quote(c.GetName().GetStored()))
+		f.declaredOperators(tb, c)
 	}
 	for _, r := range tb.t.GetRelations() {
 		if r.GetCrossCatalog() {
@@ -236,11 +335,11 @@ func (f *fragments) relation(owner *table, r *irv1.Relation) bool {
 		toOwner, toTarget := junctionKeys(j.t, owner.name, target.name)
 		tmpl = fmt.Sprintf("EXISTS (SELECT 1 FROM %s %s JOIN %s %s ON %s WHERE %s{and})",
 			j.quoted, j.alias, target.quoted, alias,
-			equal(alias, toTarget.GetReferences().GetColumns(), j.alias, toTarget.GetColumns()),
-			equal(j.alias, toOwner.GetColumns(), owner.alias, toOwner.GetReferences().GetColumns()))
+			f.equal(target, alias, toTarget.GetReferences().GetColumns(), j.alias, toTarget.GetColumns()),
+			f.equal(j, j.alias, toOwner.GetColumns(), owner.alias, toOwner.GetReferences().GetColumns()))
 	} else {
 		tmpl = fmt.Sprintf("EXISTS (SELECT 1 FROM %s %s WHERE %s{and})",
-			target.quoted, alias, equal(alias, r.GetTo().GetColumns(), owner.alias, r.GetFrom().GetColumns()))
+			target.quoted, alias, f.equal(target, alias, r.GetTo().GetColumns(), owner.alias, r.GetFrom().GetColumns()))
 	}
 	f.add("rel."+owner.id+"."+r.GetName().GetStored(), tmpl)
 	return self
@@ -261,11 +360,18 @@ func junctionKeys(j *irv1.Table, owner, target *irv1.QualifiedName) (toOwner, to
 	return toOwner, toTarget
 }
 
-// equal joins a = b for each pair of columns.
-func equal(a string, as []string, b string, bs []string) string {
+// equal joins a = b for each pair of columns, where tb holds the columns
+// as: a column of a declared type compares with its namespace's operator.
+func (f *fragments) equal(tb *table, a string, as []string, b string, bs []string) string {
 	parts := make([]string, len(as))
 	for i := range as {
-		parts[i] = a + "." + quote(as[i]) + " = " + b + "." + quote(bs[i])
+		op := "="
+		for _, c := range tb.t.GetColumns() {
+			if ns, array := f.declaredOf(c.GetType()); c.GetName().GetStored() == as[i] && ns != "" && !array {
+				op = "OPERATOR(" + quote(ns) + ".=)"
+			}
+		}
+		parts[i] = a + "." + quote(as[i]) + " " + op + " " + b + "." + quote(bs[i])
 	}
 	return strings.Join(parts, " AND ")
 }

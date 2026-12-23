@@ -286,7 +286,7 @@ func (g *generator) from(f *file, e *entity, scoped bool) string {
 		var preds []string
 		for _, fld := range e.scope.GetFields() {
 			v := argNode(f, "this.scope."+g.memberOf(e.scope, fld.GetColumn()), e.sensitive[fld.GetColumn()], g.dbType(fld.GetType(), false))
-			preds = append(preds, fmt.Sprintf("%s(%s, { \"0\": %s(%s), \"1\": %s })", use, jsString("op.eq"), use, jsString(e.colFragment(fld.GetColumn())), v))
+			preds = append(preds, fmt.Sprintf("%s(%s, { \"0\": %s(%s), \"1\": %s })", use, jsString(g.opFragment("eq", e.colFragment(fld.GetColumn()))), use, jsString(e.colFragment(fld.GetColumn())), v))
 		}
 		parts = append(parts, "scope: ["+strings.Join(preds, ", ")+"]")
 	}

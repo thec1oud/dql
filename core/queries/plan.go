@@ -83,7 +83,7 @@ func Plan(b *irv1.Bundle) []*irv1.Query {
 				if len(words) == 0 {
 					words = t.GetName().GetWords()
 				}
-				e := &entity{t: t, name: q, id: TableID(b.GetCatalogs(), q), words: words, spelling: strings.Join(words, "_")}
+				e := &entity{t: t, name: q, id: TableID(b.GetCatalogs(), q), words: words, spelling: strings.Join(words, "_"), fragments: p.fragments}
 				for _, c := range t.GetColumns() {
 					switch {
 					case has(c, keyBound):
@@ -139,6 +139,8 @@ type entity struct {
 	softDelete *irv1.Column
 	version    string
 	shapes     []*irv1.Shape
+	// fragments are the fragment table's templates by id.
+	fragments map[string]string
 }
 
 func (e *entity) column(name string) *irv1.Column {
@@ -194,8 +196,16 @@ func paramItem(name string) *irv1.ListItem {
 
 func (e *entity) col(c string) *irv1.FragmentUse { return use("col." + e.id + "." + c) }
 
+// eq compares column c with parameter p: with the dialect's own eq for c
+// where it has one, such as the operator of a type a type plugin declared
+// named by its schema (§8.3), else with op.eq.
 func eq(e *entity, c, p string) *irv1.FragmentUse {
-	return use("op.eq", fill("0", e.col(c)), param("1", p))
+	op := "op.eq"
+	id := op + "." + e.id + "." + c
+	if _, ok := e.fragments[id]; ok {
+		op = id
+	}
+	return use(op, fill("0", e.col(c)), param("1", p))
 }
 
 // and joins predicates, left to right.

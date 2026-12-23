@@ -375,11 +375,14 @@ func TestDBType(t *testing.T) {
 func TestColumnOperatorFragment(t *testing.T) {
 	b := shopShapes(t)
 	ft := b.GetQueries().GetFragments()
-	ft.Fragments = append(ft.Fragments, &irv1.Fragment{Id: "op.in.posts.id", Template: "{0} IN ({1})"})
+	ft.Fragments = append(ft.Fragments, &irv1.Fragment{Id: "op.in.posts.id", Template: "{0} IN ({1})"},
+		&irv1.Fragment{Id: "op.eq.users.tenant_id", Template: "{0} OPERATOR(x.=) {1}"})
 	files, codes := generate(t, b, Options{})
 	if len(codes) != 0 {
 		t.Fatal(codes)
 	}
+	// A scope compares with the column's own eq too (§8.3).
+	contains(t, files, "dql-stores.dql.ts", `scope: [use("op.eq.users.tenant_id", { "0": use("col.users.tenant_id"), `)
 	contains(t, files, "post.dql.ts",
 		`return compare<PostsTable>("op.in.posts.id", "col.posts.id", `,
 		`return compare<PostsTable>("op.in", "col.posts.author_id", `)
